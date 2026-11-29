@@ -6,24 +6,35 @@ const title = "Gwill Chijioke — Web Design, Development & SEO";
 const description = "I'm Gwill. Design, development and search. One person thinking about the whole website.";
 const yrs = Math.max(1, new Date().getFullYear() - 2019 - (new Date().getMonth() < 7 ? 1 : 0));
 // Homepage Android section pulls the latest posts AUTOMATICALLY at build time
-// (King order). Graceful fallback: last-verified real trio (2026-09-18) —
+// (King order). AndroidScroll is an Astro site, so its feed is /rss.xml (Astro's
+// RSS convention), not WordPress's /feed/ or the blocked WP REST API.
+// Graceful fallback: last-verified real trio (2026-09-18) —
 // genuine titles/permalinks/dates, used only if the feed is unreachable.
-const ANDROID_FEED = 'https://androidscroll.com/wp-json/wp/v2/posts?per_page=3&_embed=wp:term&orderby=date&order=desc';
+const ANDROID_FEED = 'https://androidscroll.com/rss.xml'; // REPOINT HERE IN ONE LINE
 const decodeEntities = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
 const formatPostDate = (d) => { try { return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); } catch { return ''; } };
-const postCategory = (p) => { try { const terms = p._embedded?.['wp:term']?.[0] ?? []; return (terms.find(t => t.taxonomy === 'category') ?? terms[0])?.name ?? ''; } catch { return ''; } };
+// Extract the text of the first <tag>…</tag> inside an RSS <item> body, decode entities.
+const rssTag = (xml, tag) => { const m = xml.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`)); return m ? decodeEntities(m[1].trim()) : ''; };
 const androidFallback = [
   { title: 'Check Battery Health Android: 5 Tests That Work (2026)', link: 'https://androidscroll.com/test-phone-battery-health/', date: 'Sep 17, 2026', category: 'Guides & How-tos' },
   { title: 'Samsung Secret Codes: 9 Safe Tests for Galaxy (2026)', link: 'https://androidscroll.com/samsung-secret-codes-test-phone/', date: 'Sep 16, 2026', category: 'Guides & How-tos' },
   { title: 'How to Test Used Phone: 9 Checks in 5 Minutes (2026)', link: 'https://androidscroll.com/how-to-test-used-phone/', date: 'Sep 16, 2026', category: 'Guides & How-tos' },
 ];
+// Parse RSS <item>s server-side, sort by <pubDate> descending, take the 3 newest.
+const parseRssItems = (xml) => {
+  const items = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/g)].map(m => {
+    const body = m[1];
+    const pubDate = rssTag(body, 'pubDate');
+    return { title: rssTag(body, 'title'), link: rssTag(body, 'link'), date: formatPostDate(pubDate), _ts: Date.parse(pubDate) || 0, category: rssTag(body, 'category') };
+  }).filter(p => p.title && p.link);
+  items.sort((a, b) => b._ts - a._ts);
+  return items.slice(0, 3).map(({ title, link, date, category }) => ({ title, link, date, category }));
+};
 let androidPosts = androidFallback;
 try {
   const feedRes = await fetch(ANDROID_FEED);
   if (feedRes.ok) {
-    const mapped = (await feedRes.json())
-      .map(p => ({ title: decodeEntities(p.title?.rendered ?? ''), link: p.link, date: formatPostDate(p.date), category: decodeEntities(postCategory(p)) }))
-      .filter(p => p.title && p.link);
+    const mapped = parseRssItems(await feedRes.text());
     if (mapped.length) androidPosts = mapped;
   }
 } catch { /* feed unreachable at build — honest cached fallback above */ }
@@ -81,14 +92,13 @@ try {
 </div></section>
 <script>if(matchMedia('(min-width:1024px)').matches){document.querySelectorAll('.services-list details').forEach(d=>d.open=true)}</script>
 <script>(function(){var el=document.getElementById('hero-clock');if(!el)return;function tick(){try{el.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Africa/Lagos',hour:'2-digit',minute:'2-digit'})}catch(e){}}tick();setInterval(tick,20000)})();</script>
-<script is:inline>(function(){/* ANDROID FEED URL — REPOINT HERE IN ONE LINE (AndroidScroll is leaving WordPress). */
-var ANDROID_FEED_URL='https://androidscroll.com/wp-json/wp/v2/posts?per_page=3&orderby=date&order=desc&_embed=wp:term';
-var CACHE_KEY='android-posts-v1',CACHE_TS='android-posts-v1-time',CACHE_TTL=3600000;
-function decode(s){try{var t=document.createElement('textarea');t.innerHTML=String(s||'');return t.value}catch(e){return String(s||'')}}function fmt(d){try{return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}catch(e){return''}}function cat(p){try{var ts=(p._embedded&&p._embedded['wp:term']&&p._embedded['wp:term'][0])||[];for(var i=0;i<ts.length;i++){if(ts[i].taxonomy==='category')return ts[i].name}return ts.length?ts[0].name:''}catch(e){return''}}
+<script is:inline>(function(){/* ANDROID FEED URL — REPOINT HERE IN ONE LINE (AndroidScroll is an Astro site; its feed is /rss.xml). */
+var ANDROID_FEED_URL='https://androidscroll.com/rss.xml';
+function decode(s){try{var t=document.createElement('textarea');t.innerHTML=String(s||'');return t.value}catch(e){return String(s||'')}}
+function fmt(d){try{return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}catch(e){return''}}
 function render(posts){var g=document.getElementById('android-grid');if(!g||!posts||!posts.length)return;while(g.firstChild)g.removeChild(g.firstChild);posts.slice(0,3).forEach(function(p){var a=document.createElement('a');a.href=p.link;a.className='post-card';a.target='_blank';a.rel='noopener noreferrer';var b=document.createElement('div');b.className='post-card__body';var c=document.createElement('p');c.className='post-card__category';c.textContent=p.category||'';var h=document.createElement('h3');h.className='post-card__title';h.textContent=p.title;var s=document.createElement('span');s.className='sr-only';s.textContent='(opens in new tab)';var m=document.createElement('div');m.className='post-card__meta';var d=document.createElement('span');d.textContent=p.date||'';m.appendChild(d);var ar=document.createElement('span');ar.className='post-card__arrow';ar.setAttribute('aria-hidden','true');ar.textContent='\u2192';b.appendChild(c);b.appendChild(h);b.appendChild(s);b.appendChild(m);b.appendChild(ar);a.appendChild(b);g.appendChild(a)})}
-function map(j){return((Array.isArray(j)?j:[]).map(function(p){return{title:decode(p.title&&p.title.rendered),link:p.link,date:fmt(p.date),category:decode(cat(p))}}).filter(function(p){return p.title&&p.link})).slice(0,3)}
-function readCache(){try{var t=+localStorage.getItem(CACHE_TS);if(!t||Date.now()-t>CACHE_TTL)return null;var raw=localStorage.getItem(CACHE_KEY);if(!raw)return null;var p=JSON.parse(raw);return(p&&p.length)?p:null}catch(e){return null}}function writeCache(p){try{localStorage.setItem(CACHE_KEY,JSON.stringify(p));localStorage.setItem(CACHE_TS,String(Date.now()))}catch(e){}}
-function fetchLive(){try{var cached=readCache();if(cached)render(cached);fetch(ANDROID_FEED_URL).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var m=map(j);if(m.length){writeCache(m);render(m)}}).catch(function(){/* built-in cards stay silently */})}catch(e){/* built-in cards stay silently */}}
+function parseRss(xml){var out=[];try{var doc=new DOMParser().parseFromString(xml,'text/xml');if(!doc||!doc.getElementsByTagName('item').length)return out;var items=doc.getElementsByTagName('item');for(var i=0;i<items.length;i++){var it=items[i];var title=decode((it.getElementsByTagName('title')[0]||{}).textContent||'');var link=decode((it.getElementsByTagName('link')[0]||{}).textContent||'').trim();var pub=decode((it.getElementsByTagName('pubDate')[0]||{}).textContent||'');var cat=decode((it.getElementsByTagName('category')[0]||{}).textContent||'');if(!title||!link)continue;out.push({title:title,link:link,date:fmt(pub),category:cat,_ts:Date.parse(pub)||0})}out.sort(function(a,b){return b._ts-a._ts});return out.slice(0,3)}catch(e){return out}}
+function fetchLive(){try{fetch(ANDROID_FEED_URL,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(xml){var m=parseRss(xml);if(m.length)render(m)}).catch(function(){/* built-in cards stay silently */})}catch(e){/* built-in cards stay silently */}}
 /* PageSpeed: the island fetch never blocks LCP — the network fires only when the grid nears the viewport (lazy) with an idle-callback fallback and an 8s safety kick, whichever comes first. No parse-time preconnect (it fired at parse but the fetch is deferred past LCP, so the audit flagged it unused) — a dns-prefetch is injected lazily instead, only when the island fetch starts. */
 var islandStarted=false;function kickIsland(){if(islandStarted)return;islandStarted=true;try{if(!document.querySelector('link[data-android-dns]')){var dns=document.createElement('link');dns.rel='dns-prefetch';dns.href='https://androidscroll.com';dns.setAttribute('data-android-dns','');document.head.appendChild(dns)}}catch(e){}fetchLive()}
 try{var islandGrid=document.getElementById('android-grid'),islandSeen=false;function idleKick(){try{if('requestIdleCallback' in window){requestIdleCallback(kickIsland,{timeout:5000})}else{setTimeout(kickIsland,2000)}}catch(e){setTimeout(kickIsland,2000)}}

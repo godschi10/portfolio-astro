@@ -187,16 +187,34 @@ check('shared navigation reaches all draft routes without scope interception', (
     for (const route of ['about', 'work', 'services', 'contact']) assert.ok(nav.includes(`href="${base}${route}/"`));
   }
 });
-check('homepage android island: live fetch + fallback + 1hr cache, one-line feed URL', () => {
+check('homepage android island: RSS feed, fetch-FIRST, one-line feed URL', () => {
   const src = read('src/pages/index.astro');
   assert.ok(src.includes('id="android-grid"'), 'android grid has island mount id');
   assert.equal((src.match(/ANDROID_FEED_URL/g) || []).length >= 2, true, 'single feed-URL constant defined and used');
+  // The feed URL must be the one-line repoint constant, and it must be Astro's
+  // RSS convention — the WP REST API (/wp-json/) is Cloudflare-403 from here.
+  assert.match(src, /const ANDROID_FEED = 'https:\/\/androidscroll\.com\/rss\.xml';/, 'build-time feed points at /rss.xml (one-line repoint)');
+  assert.match(src, /var ANDROID_FEED_URL='https:\/\/androidscroll\.com\/rss\.xml';/, 'island client feed points at /rss.xml');
+  assert.ok(!src.includes('wp-json'), 'the 403-blocked WP REST API is gone from the source');
   assert.match(src, /REPOINT HERE IN ONE LINE/, 'feed URL marked as one-line repoint');
-  assert.match(src, /androidscroll\.com\/wp-json\/wp\/v2\/posts\?per_page=3/, 'island fetches latest 3 posts');
-  assert.match(src, /3600000/, '~1hr localStorage TTL');
-  assert.match(src, /localStorage\.getItem/, 'cache read present');
-  assert.match(src, /localStorage\.setItem/, 'cache write present');
+  // FETCH-FIRST: the island must fetch on every load without serving a stale
+  // cache ahead of the network answer.
+  assert.ok(!src.includes('CACHE_TTL'), 'the ~1hr stale-first localStorage TTL is gone');
+  assert.ok(!/localStorage/.test(src), 'no localStorage read/write path remains in the island');
+  assert.match(src, /function fetchLive\(\)\{try\{fetch\(/, 'fetchLive fetches immediately — no cached render before the network');
+  assert.match(src, /cache:'no-store'/, 'the fetch bypasses the HTTP cache so every refresh is fresh');
+  // RSS parsed from the live response, server-side already done the same way.
+  assert.match(src, /parseRss\(xml\)/, 'island parses RSS items client-side');
+  assert.match(src, /getElementsByTagName\('item'\)/, 'island reads RSS <item> nodes');
+  // Silent failure preserved; build-time cards are the no-JS/offline fallback.
   assert.match(src, /built-in cards stay silently/, 'fetch failure keeps fallback silently');
+  // PageSpeed: the island must never block LCP (lazy trigger + lazy dns-prefetch).
+  assert.match(src, /IntersectionObserver/, 'lazy intersection trigger present');
+  assert.match(src, /rootMargin:'800px'/, 'lazy rootMargin preserved');
+  assert.match(src, /requestIdleCallback/, 'idle fallback present');
+  assert.match(src, /8000/, '8s safety kick present');
+  assert.match(src, /data-android-dns/, 'dns-prefetch injected lazily, not at parse time');
+  // Safety: no innerHTML construction from feed data.
   assert.match(src, /textContent/, 'island renders via textContent (no innerHTML injection)');
   assert.ok(home.includes('id="android-grid"'), 'built homepage carries the island mount');
   assert.ok(home.includes('ANDROID_FEED_URL'), 'built homepage ships the island script');
