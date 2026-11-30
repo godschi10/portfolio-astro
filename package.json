@@ -1,6 +1,6 @@
 {
   "name": "portfolio-astro",
-  "version": "0.14.24",
+  "version": "0.14.25",
   "type": "module",
   "scripts": {
     "build": "astro build"

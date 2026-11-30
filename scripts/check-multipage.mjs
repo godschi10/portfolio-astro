@@ -116,6 +116,20 @@ check('no draft warning boxes site-wide; service scope intact', () => {
   assert.match(text(services), /Not sure which package fits\?/);
   assert.match(text(services), /Start a project/);
 });
+check('services list: no double border at the outer edges', () => {
+  // King verdict (2026-11-30 screenshot): the list showed a rule above 01 and
+  // a rule below 04 that duplicated the section edges — a double border.
+  // The list now draws exactly one rule per gap: no top rule on 01, and no
+  // bottom rule on 04 (the packages section already carries its own top edge).
+  const svcSrc = read('src/pages/services.astro');
+  assert.doesNotMatch(svcSrc, /\.service-item:first-child\s*\{[^}]*border-top/, 'item 01 must not draw its own top border');
+  assert.match(svcSrc, /\.service-item:last-child\s*\{[^}]*border-bottom:0/, 'item 04 must not draw its own bottom border');
+  const svcCss = pages.get('services');
+  assert.doesNotMatch(svcCss, /\.service-item:first-child\{[^}]*border-top/, 'built page drops the :first-child top rule');
+  assert.match(svcCss, /\.service-item:last-child\{border-bottom:0\}|\.service-item:last-child\{[^}]*border-bottom:0/, 'built page drops the last item bottom rule');
+  // The three inner gaps must still be ruled.
+  assert.match(svcCss, /\.service-item\{border-bottom:1px solid var\(--border\)\}/, 'inner gaps keep a single rule');
+});
 check('three real work cards link to case studies; no placeholders anywhere', () => {
   for (const [page, scope] of [['work', part(pages.get('work'), 'main')], ['index', part(pages.get('index'), 'main')]]) {
     assert.equal((scope.match(/class="work-card"/g) || []).length, 3, `${page}: three cards`);
