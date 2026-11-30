@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.26 — 2026-11-30
+
+- Services list: the excess space left by removing the double borders is gone (King screenshot verdict — removing the rule below `04` left a dead strip under it). `.services-overview` keeps its top padding (which separates the hero from the list) but drops its bottom padding to 0: with item 04's bottom rule gone, the section's 48px bottom padding had nothing to pair with and read as an empty band above the packages rule, which carries its own top edge. Measured at 390x844: the visible gap below `04` drops from **87 CSS px to 20 px**, matching the ~20 px rhythm of every other gap, and the list's bottom now sits exactly on the packages edge (1372 = 1372, gap 0). QA gate +1 locks the padding; shown able to fail on the old CSS. 46/46.
+
 ## 0.14.25 — 2026-11-30
 
 - Services list: the double borders are gone (King screenshot verdict — a rule above `01` and a rule below `04` duplicated the section edges). The list drew one rule per gap plus a top rule on the first item and a bottom rule on the last, so both outer edges showed two lines. `.service-item:first-child{border-top}` is removed and `.service-item:last-child{border-bottom:0}` replaces the last item's rule; the three inner gaps still carry exactly one rule each. Measured in Chromium at 390x844: visible rules in the band drop from 6 to 4 (the three inner gaps plus the packages section's own top edge), and computed `border-top` on `01` goes 1px → 0px while `border-bottom` on `04` goes 1px → 0px. QA gate +1 locks both edges so they cannot regress; the new gate is proven able to fail on the old CSS. 46/46.
