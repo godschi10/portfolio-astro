@@ -129,12 +129,15 @@ check('services list: no double border at the outer edges', () => {
   assert.match(svcCss, /\.service-item:last-child\{border-bottom:0\}|\.service-item:last-child\{[^}]*border-bottom:0/, 'built page drops the last item bottom rule');
   // The three inner gaps must still be ruled.
   assert.match(svcCss, /\.service-item\{border-bottom:1px solid var\(--border\)\}/, 'inner gaps keep a single rule');
-  // Removing the outer rules left the section's bottom padding as a bare strip
-  // below item 04 (the gap below 04 measured 87 CSS px against 20 px for every
-  // other gap). The overview must therefore contribute NO bottom padding — the
-  // packages section supplies its own top edge.
-  assert.match(svcSrc, /\.services-overview\{[^}]*padding-bottom:0/, 'services overview contributes no bottom padding');
-  assert.doesNotMatch(svcCss, /\.services-overview\{[^}]*padding-block:48px;padding-block:clamp\(48px,6vw,96px\)\}/, 'built page drops the overview bottom padding');
+  // Removing the outer rules left the section's padding as bare strips at both
+  // ends of the list: 87 CSS px below item 04 (the overview's bottom padding had
+  // been pairing with item 04's bottom rule) and 92 CSS px above item 01 (hero
+  // bottom padding + overview top padding + trigger top padding). The trigger's
+  // own 32px is the item rhythm the list uses internally, so the SECTION must
+  // contribute no padding at all — `padding-block:0` — and the packages section
+  // supplies its own top edge.
+  assert.match(svcSrc, /\.services-overview\{[^}]*padding-block:0/, 'services overview contributes no padding');
+  assert.doesNotMatch(svcCss, /\.services-overview\{[^}]*padding-block:48px;padding-block:clamp\(48px,6vw,96px\)/, 'built page drops the overview section padding');
 });
 check('three real work cards link to case studies; no placeholders anywhere', () => {
   for (const [page, scope] of [['work', part(pages.get('work'), 'main')], ['index', part(pages.get('index'), 'main')]]) {
