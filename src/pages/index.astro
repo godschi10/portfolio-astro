@@ -32,12 +32,14 @@ const parseRssItems = (xml) => {
 };
 let androidPosts = androidFallback;
 try {
-  const feedRes = await fetch(ANDROID_FEED);
+  // 8s cap: a feed host that accepts the connection but never answers must not
+  // stall the whole build. Rejections AND the abort land in the same catch.
+  const feedRes = await fetch(ANDROID_FEED, { signal: AbortSignal.timeout(8000) });
   if (feedRes.ok) {
     const mapped = parseRssItems(await feedRes.text());
     if (mapped.length) androidPosts = mapped;
   }
-} catch { /* feed unreachable at build — honest cached fallback above */ }
+} catch { /* feed unreachable or timed out at build — honest cached fallback above */ }
 ---
 <Layout title={title} description={description}>
 <section class="hero" aria-labelledby="hero-title"><div class="wrap">
