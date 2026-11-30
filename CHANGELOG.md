@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.28 — 2026-11-30
+
+- Advisory section: the One-time Consultation price now reads **₦30,000/hr** instead of ₦30,000 (King order: "add /hr at the back of the 30k"). It now matches the Hourly Rate row directly beneath it (₦25,000/hr), and both prices measure the same 84px width, so the column no longer ragged-aligns. Measured for fit at 320 / 390 / 768 / 1280 px: no horizontal overflow and no clipping at any width (`white-space:nowrap` on `.consulting-item-price` made this worth checking rather than assuming). 46/46.
+
 ## 0.14.27 — 2026-11-30
 
 - Services list: the excess space ABOVE item 01 is gone (King screenshot verdict — "bottom looks good, what about the top?"). The same stack that left a dead strip below item 04 also left a void above item 01: the hero's bottom padding (56px) plus the services section's top padding (48px) plus the trigger's top padding (32px). The trigger's own 32px is the rhythm the list uses internally, and the section carries only an `sr-only` heading, so the section's padding was pure excess. `.services-overview` now contributes no padding at all (`padding-block:0`), matching what the bottom fix already did. Measured at 390x844: the gap from the hero edge to the first label drops **92 CSS px -> 39 px**, and the list now reads as one band (39 px above 01, 79 px between labels, 23 px below 04). The void was pre-existing, not introduced by the border fix — the King's three screenshots measure 93 / 92 / 92 px above 01 across the border change. QA gate extended to lock the section padding; shown able to fail on the old CSS. 46/46.
