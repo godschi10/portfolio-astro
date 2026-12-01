@@ -19,7 +19,7 @@ const socials = [
 <div class="contact-info">
 <p class="contact-crumb" aria-hidden="true"><span>contact</span></p>
 <p class="contact-label">Contact</p>
-<h1 id="contact-title" class="contact-title">Let's talk.</h1>
+<h1 id="contact-title" class="contact-title">Let&rsquo;s talk.</h1>
 <p class="availability"><span class="availability__dot" aria-hidden="true"></span><span>Availability has not been confirmed. Please email to discuss your project.</span></p>
 <div class="contact-details">
 <a href="mailto:hi@gwillchijioke.com" class="contact-detail-link">
@@ -43,7 +43,7 @@ const socials = [
 </div>
 </div>
 <div class="contact-form-wrap">
-<p id="contact-preview-help">Preview only — online submission is unavailable. Required fields are marked “required” for the planned form.</p>
+<p id="contact-preview-help">Preview only — this form cannot be sent. Use the email address on the left.</p>
 <fieldset disabled aria-describedby="contact-preview-help">
 <legend>Project enquiry preview</legend>
 <div class="form-row form-row--2">
@@ -57,14 +57,14 @@ const socials = [
 </div>
 </div>
 <div class="form-group">
-<label class="form-label" for="contact-project-type">Project type (required)</label>
+<label class="form-label" for="contact-project-type">Project type <span class="form-required" aria-hidden="true">*</span></label>
 <select class="form-input form-select" id="contact-project-type" name="project-type" required>
 <option value="">Select a project type</option>
 {projectTypes.map(type => <option>{type}</option>)}
 </select>
 </div>
 <div class="form-group">
-<label class="form-label" for="contact-budget">Budget range (optional)</label>
+<label class="form-label" for="contact-budget">Budget range <span class="form-optional" aria-hidden="true">(optional)</span></label>
 <select class="form-input form-select" id="contact-budget" name="budget">
 <option value="">Select a budget range</option>
 {budgets.map(budget => <option>{budget}</option>)}
@@ -112,6 +112,7 @@ const socials = [
 .form-group{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
 .form-label{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--text-mid);text-transform:uppercase}
 .form-required{color:var(--purple);margin-left:2px}
+.form-optional{color:var(--text-dim);margin-left:2px;font-weight:400;letter-spacing:.04em;text-transform:none}
 .form-input{font-size:16px;color:var(--text);background:var(--surface);border:1px solid #8c8982;border-radius:var(--radius-sm);padding:14px 16px;width:100%;outline:none;-webkit-appearance:none;appearance:none}
 .form-input::placeholder{color:var(--text-dim)}
 .form-select{cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9a9a' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px;padding-right:44px}

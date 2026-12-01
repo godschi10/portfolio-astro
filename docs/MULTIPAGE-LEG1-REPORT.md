@@ -27,7 +27,7 @@ Builder was blocked by a tool-approval gate before building/verifying; Manager v
 
 ## Verification (actual output)
 - Build: `NODE_OPTIONS=--max-old-space-size=384 npm run build` → **exit 0, 2 pages built in 8.28s**
-  (`/index.html`, `/about/index.html`). Log: docs/QA-BUILD.log (appended).
+  (`/index.html`, `/about/index.html`). Log: docs/QA-BUILD.log (appended; that file was deleted 2026-12-01 in v0.14.32 — this line is a historical citation only).
 - Serve-test (localhost, `/portfolio-astro/` prefix): JSON evidence in `docs/MULTIPAGE-LEG1-HTTP.json`:
   - `/portfolio-astro/` → 200; `/portfolio-astro/about/` → 200
   - both: shared wordmark header ✓, `noindex,nofollow` ✓, no 100-PSI claim ✓, About link present ✓

@@ -8,7 +8,7 @@
 - Live: `https://androidscroll.com` (homepage, full text) + `https://androidscroll.com/wp-json/wp/v2/types` (stack fingerprints)
 - Live: `https://godschi10.github.io/portfolio-astro/work/` (confirmed placeholder state)
 - DNS/HTTP probes 2026-09-18: `finance.gwillchijioke.com` = **NXDOMAIN** (unreachable); `gwillchijioke.com` = NXDOMAIN publicly (theme CHANGELOG confirms: live verification is on-box `/etc/hosts` truth only)
-- Repo: `src/pages/*.astro` (all 8 routes), `src/layouts/Layout.astro`, `src/styles/interior.css`, `astro.config.mjs`, `docs/BRAND-INTAKE.md`, `docs/SITE-ARCHITECTURE.md`, `docs/DESIGN-LANGUAGE.md`
+- Repo: `src/pages/*.astro` (all 8 routes *(superseded — 11 as of v0.14.32)*), `src/layouts/Layout.astro`, `src/styles/interior.css`, `astro.config.mjs`, `docs/BRAND-INTAKE.md`, `docs/SITE-ARCHITECTURE.md`, `docs/DESIGN-LANGUAGE.md`
 - Theme truth: `/home/ubuntu/gwillchijioke-theme/` — `style.css` (tokens, v1.9.17), `case-study.php` (§§1–8), `page-work.php`, `inc/helpers.php` (`gwill_work_items_defaults`), `README.md`/`CHANGELOG.md`
 
 **Honesty rule (binding on builder):** only the facts below may ship as claims. Anything marked **TBD** needs King's word first. In particular: theme fallback copy claiming *"200-post blog / 180k+ annual organic visitors / 100 PSI mobile"* for AndroidScroll is **contradicted by the live site** (16 guides; 200 is the stated Dec-2026 goal) — do NOT use it.
@@ -23,7 +23,7 @@
 1. **WP theme v1.9.17, zero dependencies on parents/builders.** Standalone theme, no parent; `Requires WP 6.1 / PHP 7.4 / plugin: advanced-custom-fields`. Audit trail in-repo: "Exhaustive Perfectionist capstone — 15/15 PASS", WCAG 2.2 AA pass, SEO + Cloudflare-cache + perf audits all closed in-cycle (`docs/` in theme).
 2. **Full page inventory exists in theme:** front-page, about, work (`/work/`, asymmetric grid: first card full-width, rest half-width, via `template-parts/card-work.php`), services, hire-me, contact, process/uses/now/testimonials/faq/thank-you pages, `case-study.php` template (hero → problem → solution → results → screenshots → stack → prev/next → CTA), archive/search/404/single.
 3. **Measured perf work (theme CHANGELOG, code-proven):** cache-HIT TTFB ~5ms avg, Brotli ~6.9x, WebP variants served via nginx rewrite (−71%/image), feed card images right-sized 155KB → ~45KB, fonts 1y immutable, PHP 8.3 + OPcache + Redis, 16KB autoload.
-4. **Astro port (this repo):** Astro 5, `output: static`, staging at `godschi10.github.io/portfolio-astro`, 8 routes (`/ about work services contact privacy terms 404`), shared `Layout.astro` chrome (self-hosted JetBrains Mono 400/700/800 woff2, fixed-light, staging-wide noindex + deployment marker, WebSite+SearchAction / Person / Organization / BreadcrumbList schema mirroring `inc/head.php` + `inc/seo.php`). Homepage hero: "I design. I build. I make it rank." + approach.html code panel + live Lagos clock + `{yrs}+ yrs WordPress` (dynamic from 2019, mirrors theme's `gwill_years_experience` from Aug 2019).
+4. **Astro port (this repo):** Astro 5 *(superseded — 7.4.13 as of v0.14.23)*, `output: static`, staging at `godschi10.github.io/portfolio-astro`, 8 routes (`/ about work services contact privacy terms 404`), shared `Layout.astro` chrome (self-hosted JetBrains Mono 400/700/800 woff2, fixed-light, staging-wide noindex + deployment marker, WebSite+SearchAction / Person / Organization / BreadcrumbList schema mirroring `inc/head.php` + `inc/seo.php`). Homepage hero: "I design. I build. I make it rank." + approach.html code panel + live Lagos clock + `{yrs}+ yrs WordPress` (dynamic from 2019, mirrors theme's `gwill_years_experience` from Aug 2019).
 5. **Design tokens (theme `:root`, Astro inherits):** `--bg #f7f6f3 · --surface #fff · --text #0d0d0d · --text-dim #6e6e6e · --purple #7c3aed · --green #00964e · --red #b91c1c · --gradient-brand 135deg purple→green`; mono stack `'NairaSign','JetBrains Mono',monospace`; spacing 4→128px scale; radii 4/8/12/20/9999; header 64px (shrunk 56px); wordmark `gwillchijioke.` lowercase bold with purple period + purple→green underline (BRAND-INTAKE).
 
 ### Screenshot-worthy detail (builder: capture these 3 views)
@@ -99,7 +99,7 @@ Project 1 (portfolio) ⇄ Project 2 (androidscroll) ⇄ Project 3 (finance) ⇄ 
 - Prev/Next are **cyclical**, never empty: on Project 1, Prev = Project 3; on Project 3, Next = Project 1. (Theme renders empty placeholders at list ends; the cycle makes placeholders unreachable — builder: keep the placeholder element support for safety but it must never render with 3 published studies.)
 - Suggested slugs (confirm with King): `/work/portfolio/` · `/work/androidscroll/` · `/work/finance/`.
 
-### Anatomy (per theme, keep визуально + semantically)
+### Anatomy (per theme — keep the structure and semantics)
 1. `<nav class="case-nav" aria-label="Project navigation">` containing eyebrow `"Continue exploring"` + `.case-nav-inner` (3 columns: prev / all / next; stack vertically ≤767px).
 2. **Prev card** `.case-nav-link.case-nav-link--prev`: 120×68 thumb (`loading="lazy"`, `alt=""` since decorative + `aria-hidden`, gradient fallback swatch when no image) → text stack (dir `"Previous project"` + title) → `←` arrow.
 3. **Center link** `.case-nav-all` → `/work/` (Astro: `${base}work/`), label `"All Projects"` + `☰` icon.

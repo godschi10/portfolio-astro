@@ -27,7 +27,7 @@ The opening “I'm Gwill.” and the individual-practitioner supporting sentence
 - Exact lowercase `gwillchijioke.` wordmark; JetBrains Mono 700; period 800 and `#7c3aed`, 1px offset; −.04em tracking; 2px purple→`#00c96e` underline, 6px below, .7 opacity, from supplied logo.
 - Fixed `#f7f6f3` canvas, ink `#0d0d0d`, `#e4e2dc` header border. No dark-mode toggle or system-color adaptation.
 - H1 JetBrains Mono 800, `clamp(36px, 8vw, 96px)`, −.04em tracking, 1.08 leading. Body is system sans.
-- Real local font files for 400/700/800, with `font-display: swap`, embedded in the HTML; size-adjusted DejaVu Mono fallback. WOFF2 binaries plus the upstream license remain in `fonts/` for provenance. No synthetic 800 face is requested for the headline.
+- Real local font files for 400/700/800, with `font-display: swap`, embedded in the HTML; size-adjusted DejaVu Mono fallback. The WOFF2 binaries are embedded in this file above; the duplicate copies once kept under `fonts/` were removed in v0.14.32, and the upstream SIL OFL license remains at `public/fonts/OFL.txt`. No synthetic 800 face is requested for the headline.
 - Source contact address `hi@gwillchijioke.com`; supplied Tech Blog domain `https://tech.gwillchijioke.com/` is explicitly new-tab. Destination freshness and mailbox operation were not tested.
 
 ### Deliberate proposals / departures needing King's verdict

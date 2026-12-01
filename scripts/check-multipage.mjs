@@ -12,9 +12,9 @@ const routes = [
   ['about/index.html', 'about', 'About — Gwill Chijioke', "I'm Gwill — a web developer who obsesses over performance, design and search rankings."],
   ['services/index.html', 'services', 'Services — Gwill Chijioke', 'What I build. What it costs.'],
   ['work/index.html', 'work', 'Selected Work — Gwill Chijioke', 'Projects I\u2019ve built and results I\u2019ve earned.'],
-  ['work/portfolio/index.html', 'work/portfolio', 'Portfolio Case Study — Gwill Chijioke', 'This portfolio site', 'src/pages/work/portfolio.astro'],
-  ['work/androidscroll/index.html', 'work/androidscroll', 'AndroidScroll Case Study — Gwill Chijioke', 'AndroidScroll', 'src/pages/work/androidscroll.astro'],
-  ['work/finance/index.html', 'work/finance', 'Finance Case Study — Gwill Chijioke', 'Finance blog', 'src/pages/work/finance.astro'],
+  ['work/portfolio/index.html', 'work/portfolio', 'Portfolio Case Study — Gwill Chijioke', 'This portfolio site', 'src/pages/work/[slug].astro'],
+  ['work/androidscroll/index.html', 'work/androidscroll', 'AndroidScroll Case Study — Gwill Chijioke', 'AndroidScroll', 'src/pages/work/[slug].astro'],
+  ['work/finance/index.html', 'work/finance', 'Finance Case Study — Gwill Chijioke', 'Finance blog', 'src/pages/work/[slug].astro'],
   ['contact/index.html', 'contact', 'Contact — Gwill Chijioke', "Let's talk."],
   ['404.html', '404', '404 — Page not found — Gwill Chijioke', "404 — This page doesn't exist."],
   ['privacy/index.html', 'privacy', 'Privacy — Gwill Chijioke', 'Privacy Policy'],
@@ -26,7 +26,11 @@ const part = (html, tag) => {
   assert.ok(match, `${tag} exists`);
   return match[0];
 };
-const text = html => html.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
+// Assertions compare RENDERED TEXT, so every apostrophe entity must decode to
+// the same character the plain form yields. Without &rsquo; here, teaching the
+// site to use one consistent curly apostrophe would "fail" a gate that is only
+// looking at the raw entity rather than what the reader sees.
+const text = html => html.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;|&rsquo;|&#8217;/g, "'").replace(/\s+/g, ' ').trim();
 let checks = 0;
 function check(name, fn) { fn(); checks++; console.log(`PASS ${name}`); }
 const files = dir => readdirSync(dir).flatMap(name => {
@@ -451,7 +455,7 @@ check('no frozen third-party metrics in prose or stats', () => {
   // // and /* */ comments from the source before testing, so the explanatory note
   // recording the old numbers does not trip the rule that forbids them.
   const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
-  for (const rel of ['src/pages/about.astro', 'src/data/work.ts', 'src/pages/work/androidscroll.astro']) {
+  for (const rel of ['src/pages/about.astro', 'src/data/work.ts', 'src/pages/work/[slug].astro']) {
     const src = stripComments(read(rel));
     for (const [re, what] of SITE_WIDE) {
       assert.equal(re.test(src), false, `${rel}: ${what} must not return`);
@@ -496,10 +500,184 @@ check('legal smooth anchor glide: html smooth scroll + reduced-motion guard + st
   assert.match(layout, /html\{scroll-behavior:smooth\}/, 'site-wide smooth anchor glide on html');
   assert.match(layout, /prefers-reduced-motion:reduce/, 'reduced-motion guard present');
   assert.match(layout, /scroll-behavior:auto!important/, 'reduced-motion kills smooth scroll');
+  // The .legal-page block moved to src/styles/legal.css in v0.14.33 (it was
+  // pasted identically into both pages). Assert the rule where it now lives,
+  // AND assert both pages import that stylesheet — otherwise the extraction
+  // could silently orphan one page's styles.
+  const legalCss = read('src/styles/legal.css');
+  assert.match(legalCss, /\.legal-block\{[^}]*scroll-margin-top:/, 'shared legal stylesheet carries the sticky-header offset');
   for (const src of ['src/pages/privacy.astro', 'src/pages/terms.astro']) {
-    assert.match(read(src), /\.legal-block\{[^}]*scroll-margin-top:/, `${src}: sticky-header offset`);
+    assert.match(read(src), /import '\.\.\/styles\/legal\.css'/, `${src}: imports the shared legal stylesheet`);
   }
   assert.ok(pages.get('privacy').includes('scroll-behavior:smooth'), 'built privacy page carries the smooth-scroll rule');
   assert.ok(pages.get('terms').includes('scroll-behavior:smooth'), 'built terms page carries the smooth-scroll rule');
+  // The extraction must not have dropped the rule from the built pages either.
+  for (const name of ['privacy', 'terms']) {
+    assert.match(pages.get(name), /\.legal-block\{[^}]*scroll-margin-top:/, `${name}: built page carries the sticky-header offset`);
+  }
 });
+
+check('claims the site cannot back are absent, and the gate can SEE them', () => {
+  // The 2026-12-01 fingerprint audit found three public claims that shipped
+  // while this gate was green, because it never read them. Each assertion below
+  // is written to FAIL on the text that shipped before v0.14.33 — proven by
+  // planting that text back and watching the gate go red (see the audit report).
+  const about = pages.get('about');
+  const contact = pages.get('contact');
+  const privacy = pages.get('privacy');
+  const services = read('src/pages/services.astro') + pages.get('services');
+
+  // 1. An unverifiable PageSpeed score, stated as ACHIEVED on about.
+  //    The old check only banned the literal /100\s*PSI/, which "100 on PageSpeed
+  //    Insights mobile" evaded. Ban the claim, not one spelling of it.
+  for (const [label, html] of [['about', about], ['services', pages.get('services')]]) {
+    assert.doesNotMatch(html, /\b100\b[^.]{0,40}?PageSpeed Insights/i, `${label}: no achieved PageSpeed-100 score`);
+    // A PageSpeed-100 figure is allowed ONLY as an explicit target. Split into
+    // sentences and require "target" in the same sentence as the number —
+    // services legitimately ships "PageSpeed 100 mobile score target".
+    for (const sentence of html.replace(/<[^>]+>/g, ' ').split(/(?<=[.!?])\s+/)) {
+      if (/PageSpeed/i.test(sentence) && /\b100\b/.test(sentence)) {
+        assert.match(sentence, /target/i, `${label}: a PageSpeed 100 figure may only appear as a stated target — found: "${sentence.trim().slice(0, 120)}"`);
+      }
+    }
+  }
+  assert.match(about, /Speed measured on a real phone, not assumed/, 'about states the measurable claim instead of a score');
+
+  // 2. About and Contact must not assert opposite availability.
+  assert.doesNotMatch(about, /Available for projects/, 'about no longer asserts unconfirmed availability');
+  assert.match(about, /Email for availability/, 'about defers availability to email, like contact');
+  assert.match(contact, /Availability has not been confirmed/, 'contact keeps the honest line');
+
+  // 3. The privacy TOC must not advertise the retracted analytics product while
+  //    the body says there is no analytics. No check read TOC labels before.
+  const toc = privacy.match(/<nav class="legal-toc"[\s\S]*?<\/nav>/)?.[0] ?? '';
+  assert.ok(toc, 'privacy TOC exists');
+  assert.doesNotMatch(toc, /Matomo/i, 'privacy TOC does not advertise Matomo');
+  assert.match(privacy, /runs no analytics of any kind/, 'privacy body still states there is no analytics');
+
+  // 4. No internal implementation note in a shipped meta description.
+  for (const [label, src] of [['src', services], ['built', pages.get('services')]]) {
+    assert.doesNotMatch(src, /honest accordion details/i, `${label}: no "honest accordion details" in the meta description`);
+    assert.doesNotMatch(src, /Prices from the live theme/i, `${label}: no "live theme" internal jargon in public copy`);
+  }
+
+  // 5. The shared case-study CTA must not promise results on a page with none.
+  const finance = pages.get('work/finance');
+  assert.match(finance, /no results to report yet/, 'finance still reports no results');
+  assert.doesNotMatch(finance, /Want results like this\?/, 'finance does not ask the reader to want results it lacks');
+  assert.match(finance, /Want to build yours\?/, 'the shared CTA works whether or not the page has results');
+
+  // 6. The contact preview helper must not claim a marking it does not use.
+  assert.doesNotMatch(contact, /Required fields are marked/i, 'contact helper no longer makes a false claim about required markers');
+  const contactSrc = read('src/pages/contact.astro');
+  const marks = (contactSrc.match(/class="form-required"/g) || []).length;
+  assert.equal(marks, 4, `all four required fields use the same asterisk marker (found ${marks})`);
+  assert.match(contactSrc, /class="form-optional"/, 'the optional field is marked with the same family of marker');
+});
+
+check('copy is typographically consistent across the whole build', () => {
+  // The audit found the same destination labelled "Start A Project" in the footer
+  // and "Start a project" on /services/, and straight/curly apostrophes mixed in
+  // headings while body copy was consistently curly. Both are asserted here.
+  for (const [file, name] of routes) {
+    const html = pages.get(name);
+    assert.doesNotMatch(html, /Start A Project/, `${name}: no title-case "Start A Project"`);
+    // A straight apostrophe between letters in rendered prose is the inconsistency.
+    // (Attribute values and code are excluded because this only scans text nodes.)
+    const body = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ')
+      .replace(/<[^>]*>/g, ' ');
+    const straight = body.match(/[A-Za-z]'[A-Za-z]/g) || [];
+    assert.deepEqual(straight, [], `${name}: prose uses one apostrophe form (found straight: ${straight.join(', ')})`);
+  }
+  assert.match(pages.get('index'), /Start a project/, 'the sentence-case form is what ships');
+});
+
+check('case studies come from one route, not three index-sliced copies', () => {
+  // The audit found three 13-line files differing only by studies[0|1|2]. They
+  // are replaced by one dynamic route. Assert the shape, not just the outcome:
+  // three copies could silently render the wrong study if `studies` reordered.
+  const dyn = read('src/pages/work/[slug].astro');
+  assert.match(dyn, /export function getStaticPaths\(\)/, 'the dynamic route declares its paths');
+  assert.match(dyn, /params: \{ slug: study\.slug \}/, 'paths are keyed by the slug, not an array index');
+  // Strip comments first: the file's own header explains the bug it replaced
+  // and quotes "studies[0] / [1] / [2]", which is evidence, not an index.
+  const dynCode = dyn.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
+  assert.doesNotMatch(dynCode, /studies\[\d\]/, 'the route does not index into the studies array');
+  for (const gone of ['portfolio', 'androidscroll', 'finance']) {
+    assert.equal(existsSync(`src/pages/work/${gone}.astro`), false, `the ${gone} wrapper is gone`);
+  }
+  // Non-vacuity: all three routes are still BUILT, from that one file.
+  for (const slug of ['portfolio', 'androidscroll', 'finance']) {
+    const html = pages.get(`work/${slug}`);
+    assert.ok(html, `${slug} still renders`);
+    assert.match(html, /case-results-grid|case-result-note/, `${slug} still renders a Result section`);
+  }
+  // The exact titles must survive the refactor — they are per-study, not derived.
+  assert.match(dyn, /Portfolio Case Study — Gwill Chijioke/, 'portfolio title is explicit');
+  assert.match(dyn, /AndroidScroll Case Study — Gwill Chijioke/, 'androidscroll title is explicit');
+  assert.match(dyn, /Finance Case Study — Gwill Chijioke/, 'finance title is explicit');
+});
+
+check('the same study renders the same frame URL on every page', () => {
+  // The audit found the homepage hardcoding gwillchijioke.com/work/<slug> while
+  // /work/ derived the host from liveUrl, so AndroidScroll read as two different
+  // destinations on two pages. Both now call one frameUrl() in src/data/work.ts.
+  const cardUrls = (html) => [...html.matchAll(/work-card__frame-url">([^<]*)</g)].map(m => m[1]);
+  const homeUrls = new Set(cardUrls(pages.get('index')));
+  const workUrls = new Set(cardUrls(pages.get('work')));
+  assert.ok(homeUrls.size === 3, 'homepage renders three frame URLs');
+  assert.deepEqual([...homeUrls].sort(), [...workUrls].sort(), 'homepage and /work/ show identical frame URLs');
+  assert.ok(homeUrls.has('androidscroll.com'), 'the live project shows its real host');
+  const src = read('src/data/work.ts');
+  assert.match(src, /export function frameUrl/, 'frameUrl is a single exported source');
+  assert.doesNotMatch(read('src/pages/work.astro'), /const frameUrl =/, '/work/ no longer carries a private copy');
+});
+
+check('no unreachable defensive code in the date formatters', () => {
+  // The audit found two try/catch blocks that could never fire, because
+  // new Date(x).toLocaleDateString() RETURNS the string "Invalid Date" instead of
+  // throwing. Deleting the try/catch alone would have kept the bug; the fix tests
+  // the parsed date. Assert the test exists in BOTH the build parser and island.
+  const src = read('src/pages/index.astro');
+  assert.equal((src.match(/toLocaleDateString\('en-US'/g) || []).length, 2, 'both date formatters still present');
+  // Scope to the date formatters themselves: the island has OTHER catches
+  // (safeFeedLink, decode) that legitimately return an empty string.
+  const dateFormatters = [...src.matchAll(/^.*(?:const formatPostDate|function fmt).*$/gm)].map(m => m[0]);
+  assert.equal(dateFormatters.length, 2, 'found both date formatters');
+  for (const fn of dateFormatters) {
+    assert.doesNotMatch(fn, /catch/, 'no try/catch in a date formatter (it cannot throw)');
+  }
+  assert.match(src, /Number\.isNaN\(t\.getTime\(\)\)\s*\?\s*''/, 'build parser tests the parsed date');
+  assert.match(src, /isNaN\(t\.getTime\(\)\)/, 'island tests the parsed date');
+});
+
+check('one legal stylesheet, imported by both legal pages', () => {
+  const legalCss = read('src/styles/legal.css');
+  assert.match(legalCss, /\.legal-page\{/, 'shared stylesheet defines the .legal-page root');
+  for (const src of ['src/pages/privacy.astro', 'src/pages/terms.astro']) {
+    const page = read(src);
+    assert.match(page, /import '\.\.\/styles\/legal\.css'/, `${src}: imports the shared sheet`);
+    // The page must NOT carry its own copy of the root token block any more.
+    assert.doesNotMatch(page, /\.legal-page\{--bg:var\(--canvas\)/, `${src}: carries no private copy of the shared block`);
+  }
+  // Non-vacuity: the shared sheet is actually reaching the built pages.
+  for (const name of ['privacy', 'terms']) {
+    assert.match(pages.get(name), /\.legal-page\{--bg:var\(--canvas\)/, `${name}: built page ships the shared root block`);
+  }
+  // The self-referential no-op the audit found must not return in either place.
+  assert.doesNotMatch(legalCss, /--purple:var\(--purple\)/, 'no self-referential --purple in the shared sheet');
+});
+
+check('no per-page token shadows a Layout global', () => {
+  // services.astro re-declared --green with a darker value, shadowing the
+  // site-wide #00c96e on that page only. It is a legitimate darker TEXT green,
+  // so it now has its own name instead of hijacking the global one.
+  const services = read('src/pages/services.astro');
+  assert.doesNotMatch(services, /--green:#00964e/, 'services no longer shadows --green');
+  assert.match(services, /--green-text:#00964e/, 'the darker text green has its own name');
+  assert.equal((services.match(/var\(--green-text\)/g) || []).length, 2, 'both checkmark consumers use the renamed token');
+  // And the global value is what services actually ships.
+  assert.match(pages.get('services'), /--green:#00c96e/, 'services ships the site-wide --green');
+});
+
 console.log(`${checks}/${checks} static multipage checks passed across ${routes.length} pages. Not a browser or visual test.`);

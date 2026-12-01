@@ -1,5 +1,11 @@
 # SEO Audit — portfolio-astro (staging) vs gwillchijioke-theme (production bar)
 
+> **RESOLVED.** Every "missing" item in the table below has since shipped —
+> canonicals, OG/Twitter tags, the share image, JSON-LD, sitemap.xml, robots.txt,
+> and the favicon/manifest chain are all present in the built pages as of
+> v0.14.32. Retained as the leg record; do not read the verdict column as
+> current state.
+
 **Date:** 2026-09-18 · **Scope:** RESEARCH ONLY, no code changed.
 **Astro:** `/home/ubuntu/portfolio-astro` (static, 8 routes: `/ /about/ /work/ /services/ /contact/ /privacy/ /terms/` + 404)
 **Staging:** `https://godschi10.github.io/portfolio-astro/` (robots noindex — staging only, deliberate)

@@ -61,17 +61,17 @@ const { study, prev, next, base } = Astro.props;
 </div></nav>
 <section class="case-cta-section" aria-label="Start a project"><div class="wrap">
 <div class="case-cta-inner">
-<h2 class="case-cta-headline">Want results like this?</h2>
+<h2 class="case-cta-headline">Want to build yours?</h2>
 <p class="case-cta-sub">I take on a small number of projects at a time. If you have something worth building, let&rsquo;s talk.</p>
 <a href={`${base}contact/`} class="button">Hire Me <span class="arrow" aria-hidden="true">&#x2192;</span></a>
 </div>
 </div></section>
 <style is:global>
 /* Page-root tokens for all three case studies. Lived identically in
-   work/{portfolio,androidscroll,finance}.astro until v0.14.30; one copy here
+   work/{portfolio,androidscroll,finance}.astro until v0.14.31; one copy here
    because every case page renders inside this component. Byte-identical
    declarations, so the built CSS is unchanged. */
-.case-page{--bg:var(--canvas);--surface:#fff;--text:var(--ink);--text-mid:#3a3a3a;--text-dim:var(--muted);--font-mono:var(--mono);--border-dark:#d4d0c8;--purple-light:rgba(124,58,237,.08);--radius-md:8px;--radius-lg:12px;--radius-full:9999px;--space-1:4px;--space-8:96px}
+.case-page{--bg:var(--canvas);--surface:#fff;--text:var(--ink);--text-mid:#3a3a3a;--text-dim:var(--muted);--font-mono:var(--mono);--purple-light:rgba(124,58,237,.08);--radius-md:8px;--radius-lg:12px;--radius-full:9999px;--space-8:96px}
 .case-hero{padding-block:48px;padding-block:clamp(48px,8vw,96px) clamp(32px,4vw,48px);border-bottom:1px solid var(--border);background:var(--bg)}
 .case-crumb{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--text-dim);margin:0 0 var(--space-4);display:flex;align-items:center;gap:8px}
 .case-crumb::before{content:'~/';color:var(--purple)}
@@ -82,7 +82,7 @@ const { study, prev, next, base } = Astro.props;
 .case-hero-title{font-family:var(--font-mono);font-size:28px;font-size:clamp(28px,8vw,80px);font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--text);margin-block:var(--space-4);-webkit-font-smoothing:antialiased;overflow-wrap:break-word;word-break:break-word}
 .case-hero-meta{display:flex;flex-direction:column;gap:var(--space-4);margin-top:var(--space-5)}
 .case-hero-tags{display:flex;flex-wrap:wrap;gap:var(--space-2)}
-.tag{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:3px 10px;border-radius:var(--radius-sm);background:var(--purple-light);color:var(--purple);border:1px solid rgba(124,58,237,.15)}
+.tag{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:3px 10px;border-radius:var(--radius-sm);background:var(--purple-light);color:var(--purple);border:1px solid rgba(124,58,237,.15)}
 .case-hero-details{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-5)}
 .case-detail{font-family:var(--font-mono);font-size:13px;color:var(--text-mid);display:flex;flex-direction:column;gap:2px}
 .case-detail-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim)}

@@ -1,6 +1,13 @@
 # Design Language — Gwill Chijioke Portfolio
 
-**Status:** Provisional — may shift during build
+> **SUPERSEDED 2026-12-01.** This file records the original v0.1 direction and
+> describes a design system that was never shipped. The shipped system is
+> JetBrains Mono (not Inter), `#f7f6f3` / `#0d0d0d` / `#7c3aed`, fixed light with
+> no dark mode, with brand gradients and pill radii. Authority for the built
+> design is `src/layouts/Layout.astro` `:root` plus
+> `docs/mockups/header-hero/README.md`. Kept as a record, not a reference.
+
+**Status:** Superseded — kept as the original v0.1 direction record
 **Origin:** Not derived from AndroidScroll — original direction
 
 ## Palette

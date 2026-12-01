@@ -4,7 +4,7 @@ Personal portfolio site for Gwill Chijioke, built with Astro.
 
 ## Status
 
-**v0.14.32 — staging build.** 11 pages sharing one Layout; **51/51** static checks; deployed to GitHub Pages at https://godschi10.github.io/portfolio-astro/.
+**v0.14.33 — staging build.** 11 pages sharing one Layout; **58/58** static checks; deployed to GitHub Pages at https://godschi10.github.io/portfolio-astro/.
 
 The site is deliberately in **staging posture**: every page carries `noindex,nofollow` and `robots.txt` is `Disallow: /`. It cannot be indexed or rank until that is lifted — a launch decision, not an oversight.
 
@@ -14,13 +14,13 @@ The site is deliberately in **staging posture**: every page carries `noindex,nof
 - Fixed warm-light palette; JetBrains Mono 800 headline, self-hosted Latin WOFF2 400/700/800 faces with `font-display: swap` and a size-adjusted fallback. No external font calls.
 - All CSS is inlined into each page's `<head>` (`inlineStylesheets: 'always'`), so no stylesheet blocks first paint.
 - Responsive 320→1440, persistent compact Hire Me, opaque full-screen mobile menu with focus containment, `inert` background, Escape and focus-return handling.
-- Content lives in `src/data/work.ts` and per-page front matter. **No invented statistics** — an unknown metric is omitted, never filled with a placeholder.
+- Content lives in `src/data/work.ts` and per-page front matter. **No invented statistics** — an unknown metric is omitted, never filled with a placeholder. The same rule applies to copy: an unverifiable claim (a PageSpeed score, a current availability status) is either removed or stated as a target, never asserted as a result.
 
 ## Verification
 
 ```sh
 npm run build
-node scripts/check-multipage.mjs        # the real gate: 51/51 across 11 pages
+node scripts/check-multipage.mjs        # the real gate: 58/58 across 11 pages
 ```
 
 `scripts/check-multipage.mjs` asserts against **built output in `dist/`**, not source alone. Any new assertion must be shown to FAIL on known-bad input before its PASS is trusted.
@@ -43,7 +43,9 @@ node scripts/check-multipage.mjs        # the real gate: 51/51 across 11 pages
 - `src/layouts/Layout.astro` — head, fonts, CSP, header, mobile menu, footer, shared JS.
 - `src/pages/index.astro` — homepage, hero, and the Android RSS island.
 - `src/pages/services.astro` — services accordion, packages, pricing.
-- `src/data/work.ts` — the three case studies (single source for `/work/`, the homepage, and prev/next nav).
+- `src/data/work.ts` — the three case studies (single source for `/work/`, the homepage, and prev/next nav — including `frameUrl()`, so one study cannot show two different URLs on two pages).
+- `src/pages/work/[slug].astro` — one dynamic route rendering all three case studies from `work.ts`.
+- `src/styles/legal.css` — the shared `/privacy/` and `/terms/` stylesheet (previously pasted into both pages).
 - `scripts/check-multipage.mjs` — the gate.
 - `public/fonts/` — local assets and `OFL.txt`.
 - `docs/mockups/header-hero/` — preserved original design and historical browser evidence.

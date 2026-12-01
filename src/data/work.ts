@@ -93,3 +93,12 @@ export function neighbors(slug: string): { prev: WorkStudy; next: WorkStudy } {
   const n = studies.length;
   return { prev: studies[(i + n - 1) % n], next: studies[(i + 1) % n] };
 }
+
+// The browser-frame URL a card shows. Single source: the homepage and /work/
+// rendered DIFFERENT urls for the same study — the homepage hardcoded the slug
+// path while /work/ derived it from liveUrl, so AndroidScroll read
+// "androidscroll.com" on one page and "gwillchijioke.com/work/androidscroll" on
+// the other. Both call this now.
+export function frameUrl(slug: string, liveUrl?: string): string {
+  return liveUrl ? liveUrl.replace(/^https?:\/\//, '').replace(/\/$/, '') : `gwillchijioke.com/work/${slug}`;
+}

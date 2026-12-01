@@ -1,9 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { studies } from '../data/work';
+import { studies, frameUrl } from '../data/work';
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 const title = "Gwill Chijioke — Web Design, Development & SEO";
-const description = "I'm Gwill. Design, development and search. One person thinking about the whole website.";
+// This is a JS string, not markup: an entity here would be escaped to
+// "&amp;rsquo;" and render to readers, search engines and social cards as the
+// literal text "I&rsquo;m". Use the character itself.
+const description = "I’m Gwill. Design, development and search. One person thinking about the whole website.";
 // Years of WordPress experience, computed at build time from the Aug-2019 start
 // date the theme helper uses (gwill_years_experience). One Date instance: two
 // separate new Date() calls can straddle midnight on a build that runs across a
@@ -31,7 +34,10 @@ const safeFeedLink = (raw) => {
   } catch { return null; }
 };
 const decodeEntities = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
-const formatPostDate = (d) => { try { return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); } catch { return ''; } };
+// A malformed <pubDate> does not throw: new Date('garbage').toLocaleDateString()
+// returns the STRING "Invalid Date", which would print on the card. Test the
+// parsed date itself and emit nothing when it is invalid.
+const formatPostDate = (d) => { const t = new Date(d); return Number.isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
 // Extract the text of the first <tag>…</tag> inside an RSS <item> body, decode entities.
 const rssTag = (xml, tag) => { const m = xml.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`)); return m ? decodeEntities(m[1].trim()) : ''; };
 const androidFallback = [
@@ -63,7 +69,7 @@ try {
 <Layout title={title} description={description}>
 <section class="hero" aria-labelledby="hero-title"><div class="wrap">
 <div class="hero-grid">
-<p class="intro"><strong>I'm Gwill.</strong> <span class="roles">Web dev · Designer · SEO</span></p>
+<p class="intro"><strong>I&rsquo;m Gwill.</strong> <span class="roles">Web dev · Designer · SEO</span></p>
 <h1 id="hero-title"><span class="line">I design.</span> <span class="line">I build.</span> <span class="line rank"><span class="rank-text">I make it rank.</span><span class="cursor" aria-hidden="true"></span></span></h1>
 <figure class="folio" aria-label="Illustrated source comment: turning ideas into fast, ranked websites. Design for people, build for speed, structure for search. Not a running terminal.">
 <div class="code-panel"><div class="code-bar"><span><span class="code-icon" aria-hidden="true">&lt;/&gt;</span> approach.html</span><span aria-hidden="true">—</span></div>
@@ -79,7 +85,7 @@ try {
 <div class="section-header"><div><p class="section-title">Selected Work</p><h2 id="work-heading" class="section-headline">What I&rsquo;ve <em>built</em></h2></div><a href={`${base}work/`} class="section-link">All projects <span aria-hidden="true">&#x2192;</span></a></div>
 <div class="work-grid">
 {studies.map((study, i) => (
-<article class="work-card"><div class="work-card__frame"><div class="work-card__frame-bar" aria-hidden="true"><span class="work-card__frame-dot work-card__frame-dot--purple"></span><span class="work-card__frame-dot work-card__frame-dot--green"></span><span class="work-card__frame-dot work-card__frame-dot--dim"></span><span class="work-card__frame-url">gwillchijioke.com/work/{study.slug}</span><span class="work-card__index">0{i + 1}</span></div><div class="work-card__image-wrap work-card__image-wrap--hold"><span>Screenshot lands with the case study</span></div></div><div class="work-card__body"><div class="work-card__tags">{study.tags.map(tag => (<span class="tag">{tag}</span>))}</div><h3 class="work-card__name">{study.name}</h3><p class="work-card__desc">{study.desc}</p><a class="work-card__cta section-link" href={`${base}work/${study.slug}/`}>Read the case study: {study.name} <span aria-hidden="true">&#x2192;</span></a></div></article>
+<article class="work-card"><div class="work-card__frame"><div class="work-card__frame-bar" aria-hidden="true"><span class="work-card__frame-dot work-card__frame-dot--purple"></span><span class="work-card__frame-dot work-card__frame-dot--green"></span><span class="work-card__frame-dot work-card__frame-dot--dim"></span><span class="work-card__frame-url">{frameUrl(study.slug, study.liveUrl)}</span><span class="work-card__index">0{i + 1}</span></div><div class="work-card__image-wrap work-card__image-wrap--hold"><span>Screenshot lands with the case study</span></div></div><div class="work-card__body"><div class="work-card__tags">{study.tags.map(tag => (<span class="tag">{tag}</span>))}</div><h3 class="work-card__name">{study.name}</h3><p class="work-card__desc">{study.desc}</p><a class="work-card__cta section-link" href={`${base}work/${study.slug}/`}>Read the case study: {study.name} <span aria-hidden="true">&#x2192;</span></a></div></article>
 ))}
 </div>
 </div></section>
@@ -116,7 +122,7 @@ try {
 <script is:inline>(function(){/* ANDROID FEED URL — REPOINT HERE IN ONE LINE (AndroidScroll is an Astro site; its feed is /rss.xml). */
 var ANDROID_FEED_URL='https://androidscroll.com/rss.xml';
 function decode(s){try{var t=document.createElement('textarea');t.innerHTML=String(s||'');return t.value}catch(e){return String(s||'')}}
-function fmt(d){try{return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}catch(e){return''}}
+function fmt(d){var t=new Date(d);return isNaN(t.getTime())?'':t.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}
 function render(posts){var g=document.getElementById('android-grid');if(!g||!posts||!posts.length)return;while(g.firstChild)g.removeChild(g.firstChild);posts.slice(0,3).forEach(function(p){var a=document.createElement('a');a.href=p.link;a.className='post-card';a.target='_blank';a.rel='noopener noreferrer';var b=document.createElement('div');b.className='post-card__body';var c=document.createElement('p');c.className='post-card__category';c.textContent=p.category||'';var h=document.createElement('h3');h.className='post-card__title';h.textContent=p.title;var s=document.createElement('span');s.className='sr-only';s.textContent='(opens in new tab)';var m=document.createElement('div');m.className='post-card__meta';var d=document.createElement('span');d.textContent=p.date||'';m.appendChild(d);var ar=document.createElement('span');ar.className='post-card__arrow';ar.setAttribute('aria-hidden','true');ar.textContent='\u2192';b.appendChild(c);b.appendChild(h);b.appendChild(s);b.appendChild(m);b.appendChild(ar);a.appendChild(b);g.appendChild(a)})}
 function parseRss(xml){var out=[];try{var doc=new DOMParser().parseFromString(xml,'text/xml');if(!doc||!doc.getElementsByTagName('item').length)return out;var items=doc.getElementsByTagName('item');for(var i=0;i<items.length;i++){var it=items[i];var title=decode((it.getElementsByTagName('title')[0]||{}).textContent||'');var link=(function(raw){try{var u=new URL(String(raw).trim());if(u.protocol!=='https:')return '';if(u.hostname!=='androidscroll.com'&&!u.hostname.endsWith('.androidscroll.com'))return '';return u.href}catch(e){return ''}})(decode((it.getElementsByTagName('link')[0]||{}).textContent||''));var pub=decode((it.getElementsByTagName('pubDate')[0]||{}).textContent||'');var cat=decode((it.getElementsByTagName('category')[0]||{}).textContent||'');if(!title||!link)continue;out.push({title:title,link:link,date:fmt(pub),category:cat,_ts:Date.parse(pub)||0})}out.sort(function(a,b){return b._ts-a._ts});return out.slice(0,3)}catch(e){return out}}
 function fetchLive(){try{fetch(ANDROID_FEED_URL,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(xml){var m=parseRss(xml);if(m.length)render(m)}).catch(function(){/* built-in cards stay silently */})}catch(e){/* built-in cards stay silently */}}

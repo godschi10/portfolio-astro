@@ -1,0 +1,40 @@
+---
+// One case-study route for all three studies. Until v0.14.33 this was three
+// near-identical 13-line files differing only by studies[0] / [1] / [2] — a
+// decomposition that silently renders the WRONG study if `studies` is ever
+// reordered. Routing on the slug makes the data the only source of order.
+import Layout from '../../layouts/Layout.astro';
+import CaseStudy from '../../components/CaseStudy.astro';
+import { studies, neighbors } from '../../data/work';
+import type { WorkStudy } from '../../data/work';
+
+export function getStaticPaths() {
+  return studies.map(study => ({ params: { slug: study.slug }, props: { study } }));
+}
+
+interface Props { study: WorkStudy; }
+const { study } = Astro.props as Props;
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+const { prev, next } = neighbors(study.slug);
+
+// Title and description are per-study and explicit, NOT derived from study.name:
+// the gate pins the exact titles ("Portfolio Case Study — …"), and name is
+// "This portfolio site", which would have produced a different, wrong title.
+const titles: Record<string, string> = {
+  portfolio: 'Portfolio Case Study — Gwill Chijioke',
+  androidscroll: 'AndroidScroll Case Study — Gwill Chijioke',
+  finance: 'Finance Case Study — Gwill Chijioke',
+};
+const descriptions: Record<string, string> = {
+  portfolio: 'Case study: the custom standalone WordPress theme behind this portfolio and its static Astro port — design system, measured performance work, and SEO.',
+  androidscroll: 'Case study: AndroidScroll, a live Android help publication — pillar shelves, honest counts, app-like search, and a published test method.',
+  finance: 'Case study: the finance blog — a reserved slot. The site is not live yet; the full case study ships at launch.',
+};
+const title = titles[study.slug];
+const description = descriptions[study.slug];
+---
+<Layout {title} {description}>
+<div class="case-page">
+<CaseStudy {study} {prev} {next} {base} />
+</div>
+</Layout>
