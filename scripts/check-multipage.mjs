@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { resolve, relative, dirname } from 'node:path';
+import { createHash } from 'node:crypto';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = resolve(root, 'dist');
@@ -37,6 +38,60 @@ check('exactly eleven generated HTML pages', () => {
 });
 const pages = new Map(routes.map(([file, name]) => [name, read(`dist/${file}`)]));
 const home = pages.get('index');
+
+check('CSP ships, covers every inline script, and allows no unhashed one', () => {
+  // A hash-based CSP is only a control if it cannot silently drift out of sync
+  // with the scripts it permits. Editing any inline script changes its sha256 and
+  // the script then fails the CSP at runtime — a silent JS outage on the live
+  // site. This check exists so that drift fails the BUILD instead.
+  // It also asserts non-vacuity: the declared set must be non-empty and must
+  // equal the emitted set exactly (no stale allowances, no unlisted scripts).
+  const cryptoHash = (body) => `sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}`;
+
+  const layout = read('src/layouts/Layout.astro');
+  const cspMeta = layout.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+  assert.ok(cspMeta, 'Layout.astro ships a meta Content-Security-Policy');
+  const policy = cspMeta[1];
+
+  // The CSP must actually constrain scripts — not a permissive placeholder.
+  assert.match(policy, /default-src 'none'/, 'default-src is none (deny by default)');
+  assert.match(policy, /object-src 'none'/, 'object-src is none');
+  assert.match(policy, /base-uri 'none'/, 'base-uri is none');
+  assert.match(policy, /form-action 'none'/, 'form-action is none');
+  const scriptSrc = policy.match(/script-src([^;]*);/);
+  assert.ok(scriptSrc, 'script-src directive present');
+  const declared = new Set([...scriptSrc[1].matchAll(/'(sha256-[A-Za-z0-9+/=]+)'/g)].map(m => m[1]));
+  assert.equal(scriptSrc[1].includes("'unsafe-inline'"), false, "script-src must NOT allow 'unsafe-inline'");
+  assert.equal(scriptSrc[1].includes("'unsafe-eval'"), false, "script-src must NOT allow 'unsafe-eval'");
+  assert.ok(declared.size > 0, 'script-src declares at least one hash (non-vacuous)');
+
+  // Recompute every executable inline script hash from the BUILT pages.
+  const emitted = new Set();
+  const scriptRe = /<script([^>]*)>([\s\S]*?)<\/script>/g;
+  for (const [name, html] of pages) {
+    let m;
+    scriptRe.lastIndex = 0;
+    while ((m = scriptRe.exec(html)) !== null) {
+      const attrs = m[1];
+      if (attrs.includes('application/ld+json')) continue;          // data block, not executed
+      assert.equal(/src=/.test(attrs), false, `${name}: no external script to hash`);
+      emitted.add(cryptoHash(m[2]));
+    }
+  }
+  assert.ok(emitted.size > 0, 'built pages emit at least one inline script (non-vacuous)');
+
+  const stale = [...declared].filter(h => !emitted.has(h));
+  const unlisted = [...emitted].filter(h => !declared.has(h));
+  assert.deepEqual(stale, [], `no stale hash in the CSP (a stale hash means an inline script was edited without updating the CSP)`);
+  assert.deepEqual(unlisted, [], `every emitted inline script is hashed in the CSP (an unlisted one is BLOCKED at runtime)`);
+
+  // The policy must reach every built page, not just source.
+  for (const [name, html] of pages) {
+    assert.ok(html.includes('Content-Security-Policy'), `${name}: built page carries the CSP meta`);
+    assert.ok(html.includes("default-src 'none'"), `${name}: built CSP is the shipped policy`);
+  }
+});
+
 
 // Follow local resources, including references inside emitted stylesheets.
 function assetPath(url, parent) {
@@ -77,7 +132,12 @@ for (const route of routes) {
     assert.equal((html.match(/<h1\b/g) || []).length, 1);
     assert.equal(text(part(html, 'h1')), heading);
     if (name === 'privacy') {
-      for (const s of ['Analytics \u2014 Matomo', 'Matomo runs without cookies on this site.', 'automatically purged after 12 months', 'Changes to this policy', 'mailto:hi@gwillchijioke.com']) assert.ok(html.includes(s), `privacy theme copy: ${s}`);
+      // 2026-12-01 security audit: the policy described analytics and hosting this
+      // build does not have (self-hosted Matomo, "server in the EU", Cloudflare).
+      // The copy is now truthful-staging. Pin the TRUE statements, and pin the
+      // false ones as ABSENT so the old text cannot quietly return.
+      for (const s of ['This build of the site runs no analytics of any kind.', 'served by <strong>GitHub Pages</strong>', 'This site sets no cookies', 'Changes to this policy', 'Last updated: December 1, 2026']) assert.ok(html.includes(s), `privacy copy is truthful: ${s}`);
+      for (const s of ['hosted on a server in the EU', 'Matomo runs without cookies on this site.', 'automatically purged after 12 months', 'Traffic is served through Cloudflare']) assert.equal(html.includes(s), false, `privacy copy must not reassert the retracted claim: ${s}`);
       for (const id of ['analytics', 'retention', 'contact-form', 'hosting', 'cookies', 'rights', 'changes', 'contact']) assert.ok(html.includes(`id="${id}"`), `privacy section #${id}`);
     }
     if (name === 'terms') {
@@ -283,6 +343,57 @@ check('homepage android island: RSS feed, fetch-FIRST, one-line feed URL', () =>
   assert.ok(home.includes('id="android-grid"'), 'built homepage carries the island mount');
   assert.ok(home.includes('ANDROID_FEED_URL'), 'built homepage ships the island script');
   assert.equal((home.match(/class="post-card"/g) || []).length, 4, 'build-time fallback cards intact (3 android + 1 finance)');
+});
+check('feed links are allowlisted: https + androidscroll.com only, both paths', () => {
+  // 2026-12-01 security audit, MEDIUM: the feed's <link> became an anchor href
+  // with no scheme or host check, in BOTH the build-time parser and the runtime
+  // island. A poisoned feed could render an arbitrary-destination card in the
+  // site's own styling (proven: https://evil-phish.example/prize rendered as a
+  // normal post card). javascript: was also accepted — inert only because the
+  // anchors carry target=_blank rel=noopener, which is an attribute, not a
+  // security boundary anyone should rely on.
+  //
+  // This check proves the allowlist is PRESENT and that BOTH paths use it. It
+  // cannot run the browser, so it asserts the code shape; the behavioural proof
+  // (hostile feed blocked end to end) is recorded in the audit report.
+  const src = read('src/pages/index.astro');
+
+  // 1. A single named helper must exist and enforce both conditions.
+  assert.match(src, /const safeFeedLink = \(raw\) =>/, 'a named safeFeedLink() guard exists');
+  const helper = src.slice(src.indexOf('const safeFeedLink'), src.indexOf('const decodeEntities'));
+  assert.match(helper, /u\.protocol !== 'https:'/, 'build guard rejects any non-https scheme');
+  assert.match(helper, /ALLOWED_FEED_HOST/, 'build guard checks the host');
+  assert.match(helper, /endsWith\('\.' \+ ALLOWED_FEED_HOST\)/, 'subdomains accepted by suffix, not by substring');
+
+  // 2. The build-time parser must route its link through the guard.
+  assert.match(src, /link: safeFeedLink\(rssTag\(body, 'link'\)\)/, 'build-time parse validates the link');
+
+  // 3. The runtime island must validate too, AFTER decoding (an entity-encoded
+  //    `&#x6a;avascript:` only becomes `javascript:` once decode() has run).
+  const island = src.slice(src.indexOf('<script is:inline>'));
+  assert.match(island, /new URL\(String\(raw\)\.trim\(\)\)/, 'island re-implements the URL parse');
+  assert.match(island, /u\.protocol!=='https:'/, 'island rejects non-https');
+  assert.match(island, /hostname!=='androidscroll\.com'/, 'island rejects foreign hosts');
+  assert.match(island, /endsWith\('\.androidscroll\.com'\)/, 'island accepts only androidscroll subdomains');
+  assert.match(island, /\}\)\(decode\(/, 'island validates the DECODED link, closing the entity bypass');
+
+  // 4. The old unguarded assignment must be gone.
+  assert.equal(island.includes("var link=decode((it.getElementsByTagName('link')[0]||{}).textContent||'').trim();"), false, 'the unguarded decode-only link assignment is gone');
+
+  // 5. Build-time cards come from the feed and must be https on the allowed host.
+  //    Scope tightly to the android grid's own markup (it ends at the section's
+  //    closing </section>); the adjacent finance block is a separate hardcoded
+  //    card with its own host, not feed data. A fixed-width window was tried first
+  //    and silently swallowed the next section — do not reintroduce that.
+  const gridStart = home.indexOf('id="android-grid"');
+  const gridEnd = home.indexOf('</section>', gridStart);
+  assert.ok(gridStart > -1 && gridEnd > gridStart, 'the android grid is bounded by its own section');
+  const feedGrid = home.slice(gridStart, gridEnd);
+  const feedCards = [...feedGrid.matchAll(/<a href="([^"]+)" class="post-card"/g)].map(m => m[1]);
+  assert.ok(feedCards.length >= 1, 'the android grid renders at least one build-time card');
+  for (const href of feedCards) {
+    assert.match(href, /^https:\/\/androidscroll\.com\//, `feed card href is https on androidscroll.com: ${href}`);
+  }
 });
 check('pagespeed: no unused parse-time preconnect, lazy island dns-prefetch', () => {
   for (const [file, name] of routes) {

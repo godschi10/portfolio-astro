@@ -4,36 +4,46 @@ Personal portfolio site for Gwill Chijioke, built with Astro.
 
 ## Status
 
-**v0.5.0 — real footer per master-plan §9 (CTA + Navigation/Elsewhere columns + legal line), honest staging holds.** Six routes sharing one Layout; 25/25 static checks; browser-verified at 390/768/1440.
+**v0.14.29 — staging build.** 11 pages sharing one Layout; **47/47** static checks; deployed to GitHub Pages at https://godschi10.github.io/portfolio-astro/.
+
+The site is deliberately in **staging posture**: every page carries `noindex,nofollow` and `robots.txt` is `Disallow: /`. It cannot be indexed or rank until that is lifted — a launch decision, not an oversight.
 
 ## Implementation
 
-- Astro 5 static output, vanilla CSS/JS; no added dependency.
-- Fixed warm-light palette; JetBrains Mono 700 lowercase wordmark/purple period/gradient underline, 800 headline: “I design. I build. I make it rank.”
-- Local Latin WOFF2 400/700/800 faces and upstream OFL license in `public/fonts/`, copied unchanged from the mockup. Font-display swap, size-adjusted fallback, BASE_URL-aware asset paths; no external font calls.
-- Refined responsive layout retained, including grain removal, desktop folio margin-left 32px, persistent compact Hire Me, and opaque full-screen menu.
-- Modal source includes inert background, focus containment, Escape and return handling. These are implementation details, not browser accessibility certification.
-- Mockup-only review-note UI omitted; existing work placeholder and contact preserved without invented projects or metrics.
+- Astro 7.4.13, `output: "static"`, vanilla CSS/JS; one dependency (`astro`), 287 locked packages.
+- Fixed warm-light palette; JetBrains Mono 800 headline, self-hosted Latin WOFF2 400/700/800 faces with `font-display: swap` and a size-adjusted fallback. No external font calls.
+- All CSS is inlined into each page's `<head>` (`inlineStylesheets: 'always'`), so no stylesheet blocks first paint.
+- Responsive 320→1440, persistent compact Hire Me, opaque full-screen mobile menu with focus containment, `inert` background, Escape and focus-return handling.
+- Content lives in `src/data/work.ts` and per-page front matter. **No invented statistics** — an unknown metric is omitted, never filled with a placeholder.
 
 ## Verification
 
 ```sh
-python3 docs/check-astro-integration.py
-NODE_OPTIONS=--max-old-space-size=384 npm run build
-python3 docs/check-astro-integration.py --built
+npm run build
+node scripts/check-multipage.mjs        # the real gate: 47/47 across 11 pages
 ```
 
-This leg ran one low-memory build (exit 0, one page) and focused static checks. Evidence and remaining browser/staging checks: `docs/ASTRO-INTEGRATION-REPORT.md`.
+`scripts/check-multipage.mjs` asserts against **built output in `dist/`**, not source alone. Any new assertion must be shown to FAIL on known-bad input before its PASS is trusted.
+
+`docs/check-astro-integration.py` is **historical** (leg 1 of the Astro port). It reads only `src/pages/index.astro`, and most of the tokens it asserts on have since moved into `src/layouts/Layout.astro`, so it now fails 5 of 6 tests. It is retained as a record, not a gate; do not treat its failure as a regression.
 
 ## Staging protections
 
-Unchanged `astro.config.mjs`: static output, site `https://godschi10.github.io`, base `/portfolio-astro`. Homepage preserves `noindex,nofollow` and staging metadata. No production, WordPress, DNS or domain changes. No commit/push/deploy in this integration leg; existing GitHub staging still requires a separate verified publish.
+`astro.config.mjs`: static output, site `https://godschi10.github.io`, base `/portfolio-astro`. Site-wide `noindex,nofollow` plus a `deployment` meta marker. No production, WordPress, DNS or domain changes are made from this repository.
+
+## Security posture
+
+- No server, no API routes, no Pages Functions, no auth, no cookies, no client storage. The contact form is a disabled preview; nothing submits.
+- Zero third-party JavaScript. All scripts are inline and same-origin.
+- The only untrusted input is the androidscroll.com RSS feed, parsed both at build time and in a client island. Feed links are **allowlisted** to `https:` on `androidscroll.com` before they can reach an `href`.
+- A strict hash-based CSP ships as a `<meta http-equiv>` in `Layout.astro` (GitHub Pages cannot send response headers). `scripts/check-multipage.mjs` fails the build if any inline-script hash drifts from the CSP.
 
 ## Key paths
 
-- `src/pages/index.astro` — integrated page and responsive CSS/JS.
+- `src/layouts/Layout.astro` — head, fonts, CSP, header, mobile menu, footer, shared JS.
+- `src/pages/index.astro` — homepage, hero, and the Android RSS island.
+- `src/pages/services.astro` — services accordion, packages, pricing.
+- `src/data/work.ts` — the three case studies (single source for `/work/`, the homepage, and prev/next nav).
+- `scripts/check-multipage.mjs` — the gate.
 - `public/fonts/` — local assets and `OFL.txt`.
 - `docs/mockups/header-hero/` — preserved original design and historical browser evidence.
-- `docs/HOMEPAGE-DESIGN-BRIEF.md` — identity/scope reference.
-- `docs/check-astro-integration.py` — focused static checks.
-- `docs/ASTRO-INTEGRATION-REPORT.md` — observed results and handoff.

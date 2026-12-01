@@ -3,5 +3,26 @@ dist/
 .astro/
 .env
 .env.*
+
+# --- secret shapes (2026-12-01 security audit) ------------------------------
+# This repo is PUBLIC. Nothing here exists today — the site has no backend and
+# no secret — but the first `git add -A` after a form handler or Worker lands
+# would stage the credential. Cover the shapes before they can appear.
+.dev.vars
+.dev.vars.*
+.wrangler/
+.vercel/
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.npmrc
+.netrc
+*.jks
+*.keystore
+
 REPORT.md
 STAGING-REPORT.md

@@ -4,13 +4,32 @@ import { studies } from '../data/work';
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 const title = "Gwill Chijioke — Web Design, Development & SEO";
 const description = "I'm Gwill. Design, development and search. One person thinking about the whole website.";
-const yrs = Math.max(1, new Date().getFullYear() - 2019 - (new Date().getMonth() < 7 ? 1 : 0));
+// Years of WordPress experience, computed at build time from the Aug-2019 start
+// date the theme helper uses (gwill_years_experience). One Date instance: two
+// separate new Date() calls can straddle midnight on a build that runs across a
+// month or year boundary and invert the result.
+const builtAt = new Date();
+const yrs = Math.max(1, builtAt.getFullYear() - 2019 - (builtAt.getMonth() < 7 ? 1 : 0));
 // Homepage Android section pulls the latest posts AUTOMATICALLY at build time
 // (King order). AndroidScroll is an Astro site, so its feed is /rss.xml (Astro's
 // RSS convention), not WordPress's /feed/ or the blocked WP REST API.
 // Graceful fallback: last-verified real trio (2026-09-18) —
 // genuine titles/permalinks/dates, used only if the feed is unreachable.
 const ANDROID_FEED = 'https://androidscroll.com/rss.xml'; // REPOINT HERE IN ONE LINE
+// SECURITY: the feed is untrusted input. Only an https link on androidscroll.com
+// (or a subdomain) may become an href; anything else is dropped, never rendered.
+// Validate AFTER entity-decoding — a feed can send `&#x6a;avascript:…`, and the
+// runtime decode() helper would turn that back into `javascript:` after a naive
+// pre-decode check had already passed it.
+const ALLOWED_FEED_HOST = 'androidscroll.com';
+const safeFeedLink = (raw) => {
+  try {
+    const u = new URL(String(raw).trim());
+    if (u.protocol !== 'https:') return null;
+    if (u.hostname !== ALLOWED_FEED_HOST && !u.hostname.endsWith('.' + ALLOWED_FEED_HOST)) return null;
+    return u.href;
+  } catch { return null; }
+};
 const decodeEntities = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
 const formatPostDate = (d) => { try { return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); } catch { return ''; } };
 // Extract the text of the first <tag>…</tag> inside an RSS <item> body, decode entities.
@@ -25,8 +44,8 @@ const parseRssItems = (xml) => {
   const items = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/g)].map(m => {
     const body = m[1];
     const pubDate = rssTag(body, 'pubDate');
-    return { title: rssTag(body, 'title'), link: rssTag(body, 'link'), date: formatPostDate(pubDate), _ts: Date.parse(pubDate) || 0, category: rssTag(body, 'category') };
-  }).filter(p => p.title && p.link);
+    return { title: rssTag(body, 'title'), link: safeFeedLink(rssTag(body, 'link')), date: formatPostDate(pubDate), _ts: Date.parse(pubDate) || 0, category: rssTag(body, 'category') };
+  }).filter(p => p.title && p.link); // a link that failed the allowlist is null, so the item is dropped
   items.sort((a, b) => b._ts - a._ts);
   return items.slice(0, 3).map(({ title, link, date, category }) => ({ title, link, date, category }));
 };
@@ -99,7 +118,7 @@ var ANDROID_FEED_URL='https://androidscroll.com/rss.xml';
 function decode(s){try{var t=document.createElement('textarea');t.innerHTML=String(s||'');return t.value}catch(e){return String(s||'')}}
 function fmt(d){try{return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}catch(e){return''}}
 function render(posts){var g=document.getElementById('android-grid');if(!g||!posts||!posts.length)return;while(g.firstChild)g.removeChild(g.firstChild);posts.slice(0,3).forEach(function(p){var a=document.createElement('a');a.href=p.link;a.className='post-card';a.target='_blank';a.rel='noopener noreferrer';var b=document.createElement('div');b.className='post-card__body';var c=document.createElement('p');c.className='post-card__category';c.textContent=p.category||'';var h=document.createElement('h3');h.className='post-card__title';h.textContent=p.title;var s=document.createElement('span');s.className='sr-only';s.textContent='(opens in new tab)';var m=document.createElement('div');m.className='post-card__meta';var d=document.createElement('span');d.textContent=p.date||'';m.appendChild(d);var ar=document.createElement('span');ar.className='post-card__arrow';ar.setAttribute('aria-hidden','true');ar.textContent='\u2192';b.appendChild(c);b.appendChild(h);b.appendChild(s);b.appendChild(m);b.appendChild(ar);a.appendChild(b);g.appendChild(a)})}
-function parseRss(xml){var out=[];try{var doc=new DOMParser().parseFromString(xml,'text/xml');if(!doc||!doc.getElementsByTagName('item').length)return out;var items=doc.getElementsByTagName('item');for(var i=0;i<items.length;i++){var it=items[i];var title=decode((it.getElementsByTagName('title')[0]||{}).textContent||'');var link=decode((it.getElementsByTagName('link')[0]||{}).textContent||'').trim();var pub=decode((it.getElementsByTagName('pubDate')[0]||{}).textContent||'');var cat=decode((it.getElementsByTagName('category')[0]||{}).textContent||'');if(!title||!link)continue;out.push({title:title,link:link,date:fmt(pub),category:cat,_ts:Date.parse(pub)||0})}out.sort(function(a,b){return b._ts-a._ts});return out.slice(0,3)}catch(e){return out}}
+function parseRss(xml){var out=[];try{var doc=new DOMParser().parseFromString(xml,'text/xml');if(!doc||!doc.getElementsByTagName('item').length)return out;var items=doc.getElementsByTagName('item');for(var i=0;i<items.length;i++){var it=items[i];var title=decode((it.getElementsByTagName('title')[0]||{}).textContent||'');var link=(function(raw){try{var u=new URL(String(raw).trim());if(u.protocol!=='https:')return '';if(u.hostname!=='androidscroll.com'&&!u.hostname.endsWith('.androidscroll.com'))return '';return u.href}catch(e){return ''}})(decode((it.getElementsByTagName('link')[0]||{}).textContent||''));var pub=decode((it.getElementsByTagName('pubDate')[0]||{}).textContent||'');var cat=decode((it.getElementsByTagName('category')[0]||{}).textContent||'');if(!title||!link)continue;out.push({title:title,link:link,date:fmt(pub),category:cat,_ts:Date.parse(pub)||0})}out.sort(function(a,b){return b._ts-a._ts});return out.slice(0,3)}catch(e){return out}}
 function fetchLive(){try{fetch(ANDROID_FEED_URL,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(xml){var m=parseRss(xml);if(m.length)render(m)}).catch(function(){/* built-in cards stay silently */})}catch(e){/* built-in cards stay silently */}}
 /* PageSpeed: the island fetch never blocks LCP — the network fires only when the grid nears the viewport (lazy) with an idle-callback fallback and an 8s safety kick, whichever comes first. No parse-time preconnect (it fired at parse but the fetch is deferred past LCP, so the audit flagged it unused) — a dns-prefetch is injected lazily instead, only when the island fetch starts. */
 var islandStarted=false;function kickIsland(){if(islandStarted)return;islandStarted=true;try{if(!document.querySelector('link[data-android-dns]')){var dns=document.createElement('link');dns.rel='dns-prefetch';dns.href='https://androidscroll.com';dns.setAttribute('data-android-dns','');document.head.appendChild(dns)}}catch(e){}fetchLive()}
