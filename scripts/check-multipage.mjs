@@ -116,6 +116,30 @@ check('no draft warning boxes site-wide; service scope intact', () => {
   assert.match(text(services), /Not sure which package fits\?/);
   assert.match(text(services), /Start a project/);
 });
+check('advisory prices carry their unit: both rows are hourly', () => {
+  // King order (2026-11-30): "add /hr at the back of the 30k". Before this the
+  // advisory list mixed units — One-time Consultation read ₦30,000 while the
+  // Hourly Rate row beneath it read ₦25,000/hr.
+  //
+  // This exists because v0.14.28 shipped with NO gate assertion on the price at
+  // all: stripping '/hr' from both src and dist still passed 46/46 (found by the
+  // 2026-12-01 verification lens). A release whose only change is a string in
+  // the served HTML must have that string pinned, or "46/46" is decoration.
+  //
+  // Naira is U+20A6. Spell it as an escape so a re-encoded file cannot make this
+  // assertion quietly stop matching the character it means to match.
+  const NGN = '\\u20A6';
+  const svcSrc = read('src/pages/services.astro');
+  const builtSvc = pages.get('services');
+  for (const [label, html] of [['source', svcSrc], ['built', builtSvc]]) {
+    const prices = [...html.matchAll(/class="consulting-item-price">([^<]*)</g)].map(m => m[1].trim());
+    assert.equal(prices.length, 2, `${label}: exactly two advisory prices`);
+    assert.deepEqual(prices, [`${'₦'}30,000/hr`, `${'₦'}25,000/hr`], `${label}: advisory prices are ₦30,000/hr and ₦25,000/hr`);
+    for (const price of prices) assert.match(price, /₦[\d,]+\/hr$/, `${label}: ${price} carries a naira sign and an /hr unit`);
+    // A bare price would mean one row lost its unit and the column ragged again.
+    assert.doesNotMatch(html, new RegExp(`class="consulting-item-price">${NGN}[\\d,]+<`), `${label}: no advisory price is missing its /hr unit`);
+  }
+});
 check('services list: no double border at the outer edges', () => {
   // King verdict (2026-11-30 screenshot): the list showed a rule above 01 and
   // a rule below 04 that duplicated the section edges — a double border.
@@ -131,13 +155,30 @@ check('services list: no double border at the outer edges', () => {
   assert.match(svcCss, /\.service-item\{border-bottom:1px solid var\(--border\)\}/, 'inner gaps keep a single rule');
   // Removing the outer rules left the section's padding as bare strips at both
   // ends of the list: 87 CSS px below item 04 (the overview's bottom padding had
-  // been pairing with item 04's bottom rule) and 92 CSS px above item 01 (hero
+  // been pairing with item 04's bottom rule) and 87 CSS px above item 01 (hero
   // bottom padding + overview top padding + trigger top padding). The trigger's
   // own 32px is the item rhythm the list uses internally, so the SECTION must
   // contribute no padding at all — `padding-block:0` — and the packages section
   // supplies its own top edge.
-  assert.match(svcSrc, /\.services-overview\{[^}]*padding-block:0/, 'services overview contributes no padding');
-  assert.doesNotMatch(svcCss, /\.services-overview\{[^}]*padding-block:48px;padding-block:clamp\(48px,6vw,96px\)/, 'built page drops the overview section padding');
+  //
+  // Each assertion below is EXACT, not a substring. An earlier version matched
+  // /padding-block:0/ and a planted `.services-overview{...padding-block:0;padding-block:48px}`
+  // still passed 46/46, because the first declaration satisfied the match while
+  // the second (the live one) won the cascade. Pin the whole declaration list.
+  const overviewRule = (css) => css.match(/\.services-overview\{([^}]*)\}/);
+  const srcRule = overviewRule(svcSrc);
+  const builtRule = overviewRule(svcCss);
+  assert.ok(srcRule, 'source carries the .services-overview rule');
+  assert.ok(builtRule, 'built page carries the .services-overview rule');
+  for (const [label, decls] of [['source', srcRule[1]], ['built', builtRule[1]]]) {
+    assert.equal((decls.match(/padding-block/g) || []).length, 1, `${label}: exactly one padding-block, no dead declaration`);
+    assert.match(decls, /(?:^|;)padding-block:0(?:;|$)/, `${label}: the one padding-block is 0`);
+    assert.doesNotMatch(decls, /padding-block:(?!0(?:;|$))/, `${label}: no non-zero padding-block`);
+    assert.doesNotMatch(decls, /padding-bottom:(?!0(?:;|$))/, `${label}: no non-zero padding-bottom`);
+  }
+  // The minified build emits the resolved cascade, so this is the form a
+  // regression would actually take — and it must be rejected.
+  assert.doesNotMatch(svcCss, /\.services-overview\{[^}]*padding-block:clamp\(/, 'built page drops the overview section padding');
 });
 check('three real work cards link to case studies; no placeholders anywhere', () => {
   for (const [page, scope] of [['work', part(pages.get('work'), 'main')], ['index', part(pages.get('index'), 'main')]]) {
