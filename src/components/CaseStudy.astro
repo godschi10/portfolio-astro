@@ -81,7 +81,7 @@ const { study, prev, next, base } = Astro.props;
 .case-label::before{content:'//';color:var(--text-dim);opacity:.5;font-size:.9em}
 .case-hero-title{font-family:var(--font-mono);font-size:28px;font-size:clamp(28px,8vw,80px);font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--text);margin-block:var(--space-4);-webkit-font-smoothing:antialiased;overflow-wrap:break-word;word-break:break-word}
 .case-hero-meta{display:flex;flex-direction:column;gap:var(--space-4);margin-top:var(--space-5)}
-.case-hero-tags{display:flex;flex-wrap:wrap;gap:8px;gap:var(--space-2)}
+.case-hero-tags{display:flex;flex-wrap:wrap;gap:var(--space-2)}
 .tag{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:3px 10px;border-radius:var(--radius-sm);background:var(--purple-light);color:var(--purple);border:1px solid rgba(124,58,237,.15)}
 .case-hero-details{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-5)}
 .case-detail{font-family:var(--font-mono);font-size:13px;color:var(--text-mid);display:flex;flex-direction:column;gap:2px}
@@ -109,12 +109,12 @@ const { study, prev, next, base } = Astro.props;
 .case-result-note{font-family:var(--font-mono);font-size:15px;color:rgba(247,246,243,.7);margin:var(--space-5) 0 0;max-width:60ch;line-height:1.8}
 .case-stack-section{background:var(--surface);border-top:1px solid var(--border);padding-block:48px;padding-block:clamp(48px,6vw,80px)}
 .case-stack-label{font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);margin:0 0 var(--space-4)}
-.case-stack{display:flex;flex-wrap:wrap;gap:8px;gap:var(--space-2)}
+.case-stack{display:flex;flex-wrap:wrap;gap:var(--space-2)}
 .case-stack-item{font-family:var(--font-mono);font-size:13px;font-weight:600;color:var(--text-mid);background:var(--bg);border:1px solid var(--border);padding:6px 14px;border-radius:var(--radius-sm);letter-spacing:.02em}
 .case-nav{background:var(--bg);border-top:1px solid var(--border);padding-block:var(--space-6) var(--space-7)}
 .case-nav-eyebrow{font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);margin:0 0 var(--space-4)}
-.case-nav-inner{display:flex;flex-direction:column;gap:12px;gap:var(--space-3)}
-.case-nav-link{display:flex;align-items:center;gap:12px;gap:var(--space-3);text-decoration:none;padding:12px;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);transition:border-color var(--t-fast),box-shadow var(--t-fast),transform var(--t-fast);min-width:0;overflow:hidden;min-height:64px}
+.case-nav-inner{display:flex;flex-direction:column;gap:var(--space-3)}
+.case-nav-link{display:flex;align-items:center;gap:var(--space-3);text-decoration:none;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);transition:border-color var(--t-fast),box-shadow var(--t-fast),transform var(--t-fast);min-width:0;overflow:hidden;min-height:64px}
 @media(hover:hover) and (pointer:fine){.case-nav-link:hover{border-color:var(--purple);box-shadow:0 4px 20px rgba(124,58,237,.08);transform:translateY(-2px)}}
 .case-nav-link:active{transform:translateY(0)}
 .case-nav-thumb{width:88px;height:56px;flex-shrink:0;border-radius:var(--radius-sm);overflow:hidden;background:var(--bg);border:1px solid var(--border);min-width:88px}
@@ -135,7 +135,7 @@ const { study, prev, next, base } = Astro.props;
 .case-nav-link:hover .case-nav-dir,.case-nav-link:hover .case-nav-title,.case-nav-link:hover .case-nav-arrow{color:var(--purple)}
 @media(hover:hover) and (pointer:fine){.case-nav-link--prev:hover .case-nav-arrow{transform:translateX(-3px)}}
 @media(hover:hover) and (pointer:fine){.case-nav-link--next:hover .case-nav-arrow{transform:translateX(3px)}}
-.case-nav-all{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--text);text-decoration:none;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:8px;gap:var(--space-2);padding:12px 32px;padding:var(--space-3) var(--space-5);border:1px solid var(--border);border-radius:var(--radius-full);background:var(--surface);transition:all var(--t-fast);margin-block:8px;margin-block:var(--space-2);min-height:48px}
+.case-nav-all{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--text);text-decoration:none;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);padding:var(--space-3) var(--space-5);border:1px solid var(--border);border-radius:var(--radius-full);background:var(--surface);transition:all var(--t-fast);margin-block:var(--space-2);min-height:48px}
 .case-nav-all:hover{color:#fff;background:var(--text);border-color:var(--text)}
 .case-nav-all-icon{font-size:14px;opacity:.7}
 @media(min-width:768px){.case-nav-inner{flex-direction:row;align-items:stretch;gap:var(--space-4)}.case-nav-link,.case-nav-all{margin:0}.case-nav-link{flex:1;padding:var(--space-4)}.case-nav-title{max-width:200px}.case-nav-all{align-self:center}}
