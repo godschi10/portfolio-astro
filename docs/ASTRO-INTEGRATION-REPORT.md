@@ -11,7 +11,7 @@ Changed paths:
 - `public/fonts/jetbrains-mono-latin-{400,700,800}-normal.woff2`, `public/fonts/OFL.txt`: copied byte-identically from mockup fonts.
 - `package.json`, `package-lock.json`: version 0.2.0; no dependency changes/install.
 - `README.md`, `CHANGELOG.md`: actual local integration status.
-- `docs/check-astro-integration.py`: focused source/emitted contracts.
+- `docs/check-astro-integration.py`: focused source/emitted contracts. **Deleted 2026-12-01** — it asserted against `index.astro` only and had been failing 5/6 since the chrome moved to `Layout.astro`; superseded by `scripts/check-multipage.mjs`.
 - `docs/ASTRO-INTEGRATION-REPORT.md`: this evidence.
 - Generated `dist/index.html`, `dist/_astro/` CSS and `dist/fonts/` assets.
 - `/home/ubuntu/androidscroll/PENDING-WORK.md`: portfolio integration entry only; no AndroidScroll site implementation changes.
@@ -60,7 +60,7 @@ npm notice run astro build
 
 Before implementation, the contract run failed five source tests on the older draft (headline, light scheme, fonts, scope routes, menu source contract); emitted test was skipped. After integration, five source tests passed and emitted test remained skipped pending build.
 
-After the single build, `python3 docs/check-astro-integration.py --built` exited 0:
+After the single build, `python3 docs/check-astro-integration.py --built` exited 0 at the time of this leg. That script was deleted on 2026-12-01 (see above); the record below stands as written for leg 1.
 
 ```text
 test_emitted_contract (__main__.IntegrationContract.test_emitted_contract) ... ok

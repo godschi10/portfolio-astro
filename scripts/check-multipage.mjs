@@ -432,6 +432,51 @@ check('copy tells the truth about the work archive', () => {
   assert.ok(work.includes('case-study-status--live'), 'the work archive really does have live case studies');
   assert.ok(work.includes('Case study live.'), 'the live status text is present');
 });
+check('no frozen third-party metrics in prose or stats', () => {
+  // 2026-12-01 cleanup audit, the sharpest finding of the leg. Two figures about
+  // AndroidScroll had rotted: the about page said "wrote 200 posts" — which
+  // docs/CASE-STUDY-BRIEFS.md EXPLICITLY forbids ("contradicted by the live site;
+  // 200 is the stated Dec-2026 goal — do NOT use it") — and the case study shipped
+  // a stats grid of 16 guides / 54 comments / 37.7k words, frozen from a 2026-09-18
+  // brief. By 2026-12-01 the live publication read 127 long guides, 56 comments,
+  // 236.1k words. A static number describing someone else's live site is a claim
+  // that rots; this asserts none is re-introduced.
+  const SITE_WIDE = [
+    [/\b200 posts\b/, '"200 posts" (forbidden by the case-study brief — 200 is a Dec-2026 goal, not a count)'],
+    [/\b16 guides\b/, 'the frozen "16 guides" figure'],
+    [/\b54 comments\b/, 'the frozen "54 comments" figure'],
+    [/37\.7k/, 'the frozen "37.7k words" figure'],
+  ];
+  // Check the CLAIMS, not the comments explaining why they were removed: strip
+  // // and /* */ comments from the source before testing, so the explanatory note
+  // recording the old numbers does not trip the rule that forbids them.
+  const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
+  for (const rel of ['src/pages/about.astro', 'src/data/work.ts', 'src/pages/work/androidscroll.astro']) {
+    const src = stripComments(read(rel));
+    for (const [re, what] of SITE_WIDE) {
+      assert.equal(re.test(src), false, `${rel}: ${what} must not return`);
+    }
+  }
+  for (const [file, name] of routes) {
+    const html = pages.get(name);
+    for (const [re, what] of SITE_WIDE) {
+      assert.equal(re.test(html), false, `${name}: built page must not carry ${what}`);
+    }
+  }
+  // The one durable fact is still stated, so the section is not silently emptied.
+  const ac = pages.get('work/androidscroll');
+  assert.ok(ac.includes('Publishing since'), 'the AndroidScroll case study still states its durable fact (2019)');
+  assert.ok(ac.includes('case-results-grid'), 'the results grid still renders');
+  // Rendered-output half: the figures could also return as STAT CARDS, where the
+  // digits and the label are separate elements (`<span class="case-result-number">
+  // 16<span></span></span><span class="case-result-label">Published guides</span>`)
+  // and no plain-text "16 guides" ever appears. Assert on the label text instead —
+  // that is what makes a count a claim.
+  const forbiddenLabels = ['Published guides', 'Reader comments', 'Words published'];
+  for (const label of forbiddenLabels) {
+    assert.equal(ac.includes(`case-result-label">${label}`), false, `AndroidScroll case study must not re-add a frozen "${label}" stat card`);
+  }
+});
 check('local link targets and fragments exist', () => {
   for (const [file, name] of routes) {
     for (const m of pages.get(name).matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {

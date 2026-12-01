@@ -58,13 +58,15 @@ export const studies: WorkStudy[] = [
       'AndroidScroll needed an information architecture that respects that reader: pillar shelves, an honest count of what exists and what is still empty, and search that works the way an app searches — plus a real byline, a correction contact, and a published test method.',
     ],
     solution: [
-      'A WordPress publication served behind Cloudflare, with RankMath schema templates and ThirstyAffiliates in the stack. The homepage leads with a live ledger — 16 guides, 54 comments, 37.7k words, publishing since 2019 — then top fixes, the pillar map, the money tree, and the desk.',
+      'A WordPress publication served behind Cloudflare, with RankMath schema templates and ThirstyAffiliates in the stack. The homepage leads with a live ledger — Long-form guides, reader comments and a running word count, publishing since 2019 — then top fixes, the pillar map, the money tree, and the desk.',
       'The buying-guides shelf stays visibly empty rather than faking authority: the site states it will not recommend a phone until it has bought one and lived with it for two weeks. Search is app-like, with trending queries and keyboard navigation.',
     ],
     results: [
-      { number: '16', suffix: '', label: 'Published guides' },
-      { number: '54', suffix: '', label: 'Reader comments' },
-      { number: '37.7', suffix: 'k', label: 'Words published' },
+      // Deliberately NOT numeric counts. 16/54/37.7k were frozen from the 2026-09-18
+      // brief and were already stale by 2026-12-01 (the live publication then read
+      // 127 guides, 56 comments, 236.1k words). A static stats grid on a static site
+      // is a claim that rots; the live ledger is the honest source. Only the one
+      // number that does not rot is stated.
       { number: '2019', suffix: '', label: 'Publishing since (est.)' },
     ],
     stack: ['WordPress', 'Cloudflare', 'RankMath', 'ThirstyAffiliates'],

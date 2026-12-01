@@ -100,8 +100,7 @@ const { study, prev, next, base } = Astro.props;
 .case-section--result .case-section-title{color:#f7f6f3}
 .case-prose p{font-size:16px;font-size:clamp(16px,1.8vw,18px);line-height:1.85;color:var(--text-mid);max-width:68ch;margin:0 0 var(--space-4)}
 .case-prose p:last-child{margin-bottom:0}
-.case-results-grid{display:grid;grid-template-columns:1fr;gap:1px;background:rgba(247,246,243,.08);border:1px solid rgba(247,246,243,.08);border-radius:var(--radius-lg);overflow:hidden;margin-top:var(--space-5)}
-@media(min-width:768px){.case-results-grid{grid-template-columns:repeat(3,1fr)}}
+.case-results-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1px;background:rgba(247,246,243,.08);border:1px solid rgba(247,246,243,.08);border-radius:var(--radius-lg);overflow:hidden;margin-top:var(--space-5)}
 .case-result{background:rgba(247,246,243,.02);padding:var(--space-5);display:flex;flex-direction:column;gap:6px}
 .case-result-number{font-family:var(--font-mono);font-size:32px;font-size:clamp(32px,4vw,48px);font-weight:800;letter-spacing:-.04em;line-height:1;color:#f7f6f3;overflow-wrap:break-word}
 .case-result-number span{background:var(--gradient-brand);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}

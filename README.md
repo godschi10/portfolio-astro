@@ -4,7 +4,7 @@ Personal portfolio site for Gwill Chijioke, built with Astro.
 
 ## Status
 
-**v0.14.29 — staging build.** 11 pages sharing one Layout; **47/47** static checks; deployed to GitHub Pages at https://godschi10.github.io/portfolio-astro/.
+**v0.14.32 — staging build.** 11 pages sharing one Layout; **51/51** static checks; deployed to GitHub Pages at https://godschi10.github.io/portfolio-astro/.
 
 The site is deliberately in **staging posture**: every page carries `noindex,nofollow` and `robots.txt` is `Disallow: /`. It cannot be indexed or rank until that is lifted — a launch decision, not an oversight.
 
@@ -20,12 +20,12 @@ The site is deliberately in **staging posture**: every page carries `noindex,nof
 
 ```sh
 npm run build
-node scripts/check-multipage.mjs        # the real gate: 47/47 across 11 pages
+node scripts/check-multipage.mjs        # the real gate: 51/51 across 11 pages
 ```
 
 `scripts/check-multipage.mjs` asserts against **built output in `dist/`**, not source alone. Any new assertion must be shown to FAIL on known-bad input before its PASS is trusted.
 
-`docs/check-astro-integration.py` is **historical** (leg 1 of the Astro port). It reads only `src/pages/index.astro`, and most of the tokens it asserts on have since moved into `src/layouts/Layout.astro`, so it now fails 5 of 6 tests. It is retained as a record, not a gate; do not treat its failure as a regression.
+`docs/check-astro-integration.py` was **leg 1** of the Astro port. It asserted against `src/pages/index.astro` alone, and after the chrome moved into `src/layouts/Layout.astro` it failed 5 of 6 tests. **It was deleted on 2026-12-01** rather than kept failing: a documented check that cannot pass is a trap, and its remaining assertions described markup (`data-scope`, `review-note`, `#work` anchors) that was deliberately removed. The live gate is `scripts/check-multipage.mjs`.
 
 ## Staging protections
 

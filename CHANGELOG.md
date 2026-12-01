@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.32 — 2026-12-01
+
+Closes every finding left open by the cleanup audit. Two of them were **false claims about someone else's live site**, and one was a claim the project's own brief explicitly forbids.
+
+- **"wrote 200 posts" was forbidden by the brief and is gone.** `about.astro` described AndroidScroll as "wrote 200 posts". `docs/CASE-STUDY-BRIEFS.md:14` states outright: *"theme fallback copy claiming '200-post blog…' for AndroidScroll is contradicted by the live site (16 guides; 200 is the stated Dec-2026 goal) — do NOT use it."* It had shipped anyway. Reworded to "wrote it guide by guide", which is true without asserting a count.
+- **The AndroidScroll stats grid was frozen and already stale.** The case study shipped 16 guides / 54 comments / 37.7k words, frozen from the 2026-09-18 brief. Measured against the live publication on 2026-12-01: **127 long guides, 56 comments, 236.1k words** (its own homepage ledger). Rather than bake today's numbers in — which would rot the same way — the three counters are removed and only the one durable fact remains: *Publishing since 2019*. The prose no longer cites counts either.
+- **The results grid no longer leaves a hole.** With one card in a fixed 3-column grid it left **791px of empty tracks** at desktop. Now `repeat(auto-fit, minmax(min(100%,240px),1fr))`: one card fills the row, the 4-card case study still shows 4 columns at 1280 and stacks at 390. Measured across six route/viewport pairs.
+- **`--text-mid` token drift normalised.** `about.astro` used `#3a3835` where every other page uses `#3a3a3a`. A 2-byte difference, imperceptible, but it would propagate wrong through any future token extraction.
+- **`docs/check-astro-integration.py` deleted.** It failed 5 of 6 tests: it asserted against `index.astro` alone after the chrome moved to `Layout.astro`, and its remaining assertions described markup (`data-scope`, `review-note`, `#work` anchors) that was deliberately removed. Repointing it would have meant rewriting its assertions to match the present, which destroys its value as a leg-1 record. A documented check that cannot pass is a trap. Both references to it now record the deletion.
+- **Provable duplicates and dead files removed** (~950 KB): three screenshots byte-identical to their `qa-sweep` counterparts, and four font files under `docs/mockups/header-hero/fonts/` that were byte-identical to `public/fonts/` and referenced by nothing — the mockup embeds its own base64 faces and opens standalone regardless (verified: 3 embedded fonts, 0 external font refs). Also `QA-BUILD.log`, `QA-RESUME.md`, `REPAIR-REPORT.md`, all provably stale (wrong version, wrong machine, classes that no longer exist) and referenced by nothing.
+- **New gate check: no frozen third-party metrics.** Asserts that none of these figures can return — as prose *or* as a stat card (where the digits and label are separate elements, so plain-text matching alone would miss it). Proven to fail on all four: "200 posts", "16 guides", "54 comments", and a re-added "Published guides" card.
+- **README corrected** to v0.14.32 / 50/50 → 51/51 and the real gate command.
+- Gate **50 → 51**.
+
 ## 0.14.31 — 2026-12-01
 
 Cleanup pass, from a six-section cleanup audit (`work/reports/2026-12-01-cleanup-audit.md`). Mostly **copy that had stopped being true**; the source itself was already clean (zero `console.log`/`TODO`/unused imports/commented-out code, one dependency, no dev dependencies).
