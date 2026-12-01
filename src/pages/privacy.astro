@@ -1,12 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
-// Theme port (page-privacy.php): legal hero + sticky TOC + clause body, copy verbatim.
-// Staging is static: "Last updated" is fixed to the theme template's last-modified
-// date (2026-09-05, theme v1.8.74); the contact email resolves to hi@gwillchijioke.com
-// per the theme's single-source-of-truth doctrine. data-animate omitted (no theme
-// animation JS in staging, same as every other port).
+// Theme port (page-privacy.php): legal hero + sticky TOC + clause body.
+// The clause copy is no longer verbatim: v0.14.30 (2026-12-01 security audit)
+// corrected statements that described analytics, retention and hosting this
+// build does not have — see CHANGELOG 0.14.30. "Last updated" tracks those
+// corrections, not the theme template's date. The contact email resolves to
+// hi@gwillchijioke.com per the theme's single-source-of-truth doctrine.
+// data-animate omitted (no theme animation JS in staging, same as every port).
 ---
-<Layout title="Privacy — Gwill Chijioke" description="Privacy policy: Matomo cookieless analytics, 12-month retention, no cookies or ads, and your rights.">
+<Layout title="Privacy — Gwill Chijioke" description="Privacy policy: this build runs no analytics, sets no cookies, stores no personal data, and explains your rights.">
 <article class="legal-page">
 <section class="page-hero legal-hero">
 <div class="container legal-hero-inner">

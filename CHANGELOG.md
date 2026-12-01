@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.31 — 2026-12-01
+
+Cleanup pass, from a six-section cleanup audit (`work/reports/2026-12-01-cleanup-audit.md`). Mostly **copy that had stopped being true**; the source itself was already clean (zero `console.log`/`TODO`/unused imports/commented-out code, one dependency, no dev dependencies).
+
+- **SHOULD-FIX — the footer lied on all 11 pages.** `Layout.astro:162` read "Case studies still pending." while `/work/` marks **two case studies live** and one "Coming soon" — the site contradicted its own archive, and had since ~v0.14.5. Now "Custom WordPress, built for speed and search." A new gate check pins the copy and cross-checks it against the archive's live status, so the two cannot drift apart again.
+- **SHOULD-FIX — the privacy meta description kept the retracted claims.** The v0.14.30 fix corrected the policy *body* but left `<meta name="description">` and `og:description` shipping "Matomo cookieless analytics, 12-month retention…" — the same false claim, in the copy a search engine and a social card show. Now describes the real build. That miss was mine.
+- **SHOULD-FIX — a 13-variable `.case-page` block was pasted into three files.** `work/{portfolio,androidscroll,finance}.astro` each carried a byte-identical declaration block. Moved to `CaseStudy.astro`, the component all three render; removing the duplicates changes no built CSS. Verified in Chromium: all three pages still resolve `--bg:#f7f6f3` and `--radius-lg:12px`.
+- **NICE — three dead CSS classes removed.** `.btn--primary` (index), `.menu-close` (Layout), `.closing-cta` (interior.css): no markup, no JS, no runtime reference. `--primary` shared a declaration line with the **used** `.btn--secondary` and `.menu-close` shared a selector with the **used** `.menu-toggle`, so both were removed by splitting the line and keeping the live half. Browser-checked after: menu toggle still 48px, every button background unchanged.
+- **NICE — `privacy.astro` header comment corrected.** It still claimed "copy verbatim" and a 2026-09-05 last-modified date, both invalidated by v0.14.30. `terms.astro` carries the same comment and is **still accurate** (that page was not edited) — deliberately left alone.
+- **Recorded, not removed:** three unused custom properties (`--font-body`, `--space-8`, `--t-slow`); `docs/` at 7.9 MB incl. three byte-identical screenshot pairs and four unreferenced duplicate font files under `docs/mockups/header-hero/fonts/`; `QA-RESUME.md` / `REPAIR-REPORT.md` / `QA-BUILD.log`, provably stale and unreferenced. These are evidence trails — deletion is the King's call, and the report says what each one proves before recommending a delete.
+- Gate **49 → 50**.
+
 ## 0.14.30 — 2026-12-01
 
 Security hardening, from a nine-section adversarial audit (`work/reports/2026-12-01-portfolio-mega-security-audit.md`) re-run with two independent read-only auditors (`2026-12-01-security-reaudit-qa-inspector.md`, `-researcher.md`). No visual change: every visible surface is byte-identical apart from the privacy copy and the experience figure below.

@@ -414,6 +414,24 @@ check('footer performs shimmer: original gradient-text animation', () => {
   assert.match(layout, /@keyframes shimmer\{0%\{background-position:200% center\}100%/, 'original background-position keyframes restored');
   assert.ok(home.includes('@keyframes shimmer'), 'built homepage ships the original shimmer keyframes');
 });
+check('copy tells the truth about the work archive', () => {
+  // 2026-12-01 cleanup audit: the footer read "Case studies still pending." on all
+  // 11 pages while /work/ marked TWO case studies live and one "Coming soon" — the
+  // site contradicted itself in prose, and had done since ~v0.14.5. This pins the
+  // footer copy and cross-checks it against the archive it describes, so the two
+  // cannot drift apart again.
+  const layout = read('src/layouts/Layout.astro');
+  assert.equal(layout.includes('Case studies still pending'), false, 'the stale footer claim is gone from source');
+  for (const [file, name] of routes) {
+    const html = pages.get(name);
+    assert.equal(html.includes('Case studies still pending'), false, `${name}: built page does not carry the stale claim`);
+    assert.ok(html.includes('class="footer-tagline"'), `${name}: footer tagline present`);
+  }
+  // The archive's own status must be what the footer implies: at least one live.
+  const work = pages.get('work');
+  assert.ok(work.includes('case-study-status--live'), 'the work archive really does have live case studies');
+  assert.ok(work.includes('Case study live.'), 'the live status text is present');
+});
 check('local link targets and fragments exist', () => {
   for (const [file, name] of routes) {
     for (const m of pages.get(name).matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {

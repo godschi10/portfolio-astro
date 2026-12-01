@@ -6,7 +6,6 @@
 .interior h2{margin:0 0 16px;font:700 clamp(22px,3vw,32px)/1.3 var(--mono);letter-spacing:-.03em}
 .interior p{margin:0 0 16px;max-width:72ch}
 .interior .text-link{display:inline-flex;align-items:center;min-height:48px;text-decoration:underline;text-underline-offset:4px;color:var(--purple)}
-.interior .closing-cta{margin-top:48px;padding-top:32px;border-top:1px solid var(--border)}
 .interior .actions{display:flex;flex-direction:column;gap:16px;margin-top:24px}
 .interior .actions .button{width:100%}
 @media(min-width:768px){.interior{padding-block:64px 80px}.interior .actions{flex-direction:row;flex-wrap:wrap}.interior .actions .button{width:auto;min-width:192px}}
