@@ -7,9 +7,7 @@
 //
 // Every other key and value is unchanged from the static file it replaces, in
 // the same order, so the only diff in the built artefact is the added "scope".
-const base = import.meta.env.BASE_URL.endsWith('/')
-  ? import.meta.env.BASE_URL
-  : `${import.meta.env.BASE_URL}/`;
+import { base } from '../lib/site';
 
 const manifest = {
   background_color: '#f7f6f3',

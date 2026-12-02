@@ -8,41 +8,18 @@
 // lastmod is a fixed date on purpose: this is the last change to PAGE CONTENT,
 // not to deployment metadata. Do not invent a date here — bump it only when the
 // pages themselves change. Deployment metadata moving is not a page change.
-import type { APIContext } from 'astro';
+import { absoluteUrl } from '../lib/site';
+import { ROUTES } from '../lib/routes';
 
 const LAST_MODIFIED = '2026-12-02';
 
-// Astro normalises BASE_URL without a trailing slash in this build, so every
-// URL is joined through this helper rather than string-concatenated raw —
-// concatenating BASE_URL directly produced "…/portfolio-astroabout/" (no slash)
-// on the first attempt.
-const withBase = (path: string) => {
-  const base = import.meta.env.BASE_URL.endsWith('/')
-    ? import.meta.env.BASE_URL
-    : `${import.meta.env.BASE_URL}/`;
-  return `${base}${path}`;
-};
-
-// Same ten routes, same order as the static file this replaces (the 404 is
-// correctly absent — it is not an indexable page).
-const PATHS = [
-  '',
-  'about/',
-  'contact/',
-  'privacy/',
-  'services/',
-  'terms/',
-  'work/',
-  'work/portfolio/',
-  'work/androidscroll/',
-  'work/finance/',
-];
-
-export const GET = ({ url }: APIContext) => {
-  const origin = url.origin;
-  const urls = PATHS.map(
+// The route list and the base joins are imported, not re-derived: the same ten
+// routes (404 correctly absent) now live in src/lib/routes.ts and the shared
+// site module (2026-12-02 architecture audit, findings N1 and N3).
+export const GET = () => {
+  const urls = ROUTES.map(
     (path) =>
-      `\t<url>\n\t\t<loc>${origin}${withBase(path)}</loc>\n\t\t<lastmod>${LAST_MODIFIED}</lastmod>\n\t</url>\n`
+      `\t<url>\n\t\t<loc>${absoluteUrl(path)}</loc>\n\t\t<lastmod>${LAST_MODIFIED}</lastmod>\n\t</url>\n`
   ).join('');
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}</urlset>\n`;
   return new Response(body, {

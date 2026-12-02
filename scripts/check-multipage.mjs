@@ -334,10 +334,10 @@ check('homepage android island: RSS feed, fetch-FIRST, single-sourced feed URL',
   // The old `ANDROID_FEED_URL` literal no longer exists, on purpose.
   assert.match(src, /const ANDROID_FEED = 'https:\/\/androidscroll\.com\/rss\.xml';/, 'frontmatter feed constant points at /rss.xml');
   assert.match(src, /const ALLOWED_FEED_HOST = 'androidscroll\.com';/, 'frontmatter host constant is single-sourced');
-  assert.match(src, /<script is:inline define:vars=\{\{ ANDROID_FEED, ALLOWED_FEED_HOST \}\}>/, 'the island receives both constants via define:vars');
+  assert.match(src, /<script is:inline(?: type="module")? define:vars=\{\{ ANDROID_FEED, ALLOWED_FEED_HOST \}\}>/, 'the island receives both constants via define:vars');
   // Neither literal may be restated inside the island: that is what made the
   // old "repoint in one line" claim false.
-  const island = src.slice(src.indexOf('<script is:inline define:vars'));
+  const island = src.slice(src.replace(/<script is:inline(?: type="module")? define:vars/,'<script is:inline define:vars').indexOf('<script is:inline define:vars'));
   assert.equal(island.includes("'https://androidscroll.com/rss.xml'"), false, 'island does not restate the feed URL');
   assert.ok(!src.includes('wp-json'), 'the 403-blocked WP REST API is gone from the source');
   // FETCH-FIRST: the island must fetch on every load without serving a stale
@@ -384,7 +384,7 @@ check('feed links are allowlisted: https + androidscroll.com only, both paths', 
   //    is unchanged: https only, on androidscroll.com or a subdomain.
   // 2. The runtime island must validate AFTER decoding (an entity-encoded
   //    `&#x6a;avascript:` only becomes `javascript:` once decode() has run).
-  const island = src.slice(src.indexOf('<script is:inline define:vars'));
+  const island = src.slice(src.replace(/<script is:inline(?: type="module")? define:vars/,'<script is:inline define:vars').indexOf('<script is:inline define:vars'));
   assert.ok(island.length > 1000, 'island script located');
   assert.match(island, /new URL\(String\(raw\)\.trim\(\)\)/, 'island re-implements the URL parse');
   assert.match(island, /u\.protocol!=='https:'/, 'island rejects non-https');
@@ -686,11 +686,18 @@ check('one legal stylesheet, imported by both legal pages', () => {
 check('no per-page token shadows a Layout global', () => {
   // services.astro re-declared --green with a darker value, shadowing the
   // site-wide #00c96e on that page only. It is a legitimate darker TEXT green,
-  // so it now has its own name instead of hijacking the global one.
+  // so it now has its own name instead of hijacking the global one. The page
+  // tokens moved to src/styles/tokens-page.css in the 2026-12-02 architecture
+  // pass (finding N7), so the declarations are read from whichever file holds
+  // them rather than assuming a location.
   const services = read('src/pages/services.astro');
-  assert.doesNotMatch(services, /--green:#00964e/, 'services no longer shadows --green');
-  assert.match(services, /--green-text:#00964e/, 'the darker text green has its own name');
-  assert.equal((services.match(/var\(--green-text\)/g) || []).length, 2, 'both checkmark consumers use the renamed token');
+  const tokenCss = read('src/styles/tokens-page.css');
+  const svcTokens = services + tokenCss;
+  assert.doesNotMatch(svcTokens, /--green:#00964e/, 'services no longer shadows --green');
+  assert.match(svcTokens, /--green-text:#00964e/, 'the darker text green has its own name');
+  assert.equal((svcTokens.match(/var\(--green-text\)/g) || []).length, 2, 'both checkmark consumers use the renamed token');
+  // The page token block no longer re-declares Layout's --radius-sm either.
+  assert.doesNotMatch(tokenCss, /--radius-sm:4px/, 'page tokens do not shadow the global --radius-sm');
   // And the global value is what services actually ships.
   assert.match(pages.get('services'), /--green:#00c96e/, 'services ships the site-wide --green');
 });
@@ -796,6 +803,46 @@ check('the homepage is hermetic — no third-party content baked in at build tim
     assert.ok(expected.some(([t, l]) => card.includes(t) && card.includes(l)), 'each card is an expected title+link pair, not a half-swapped one');
   }
   assert.ok(html.includes('androidscroll.com/rss.xml'), 'the runtime island still names the feed');
+});
+
+check('architecture: one Portrait, honest sizes, explicit modules, one token sheet', () => {
+  // 2026-12-02 architecture audit. Each assertion below corresponds to a finding
+  // whose fix would otherwise be invisible to this gate.
+
+  // N4/N5 — the portrait exists once, and each page states its real size hint.
+  const index = read('src/pages/index.astro');
+  const about = read('src/pages/about.astro');
+  const portrait = read('src/components/Portrait.astro');
+  assert.equal((index.match(/<picture>/g) || []).length, 0, 'index.astro does not hand-roll a <picture>');
+  assert.equal((about.match(/<picture>/g) || []).length, 0, 'about.astro does not hand-roll a <picture>');
+  assert.ok(portrait.includes('<picture>'), 'Portrait.astro holds the only <picture>');
+  // The homepage image is clamp(120px,20vw,200px), so the hint must be width-aware.
+  // A flat "200px" told mobile to pick the 640w file for a ~78px slot.
+  const home = pages.get('index');
+  assert.match(home, /sizes="\(max-width: 1000px\) 20vw, 200px"/, 'homepage portrait hint is width-aware');
+  assert.doesNotMatch(home, /sizes="200px"/, 'the flat 200px hint is gone');
+  const aboutHtml = pages.get('about');
+  assert.match(aboutHtml, /sizes="\(min-width:768px\) 320px, 100vw"/, 'about portrait keeps its hero hint');
+  // Priority differs by position, and must stay that way.
+  assert.match(aboutHtml, /<img[^>]*about-portrait-img[^>]*fetchpriority="high"/, 'about portrait is high priority (above the fold)');
+  assert.match(home, /<img[^>]*about-photo[^>]*loading="lazy"/, 'homepage portrait is lazy (below the fold)');
+
+  // N6 — module scripts are declared in source, not left to a build default.
+  const scripts = [index, about, read('src/pages/404.astro'), read('src/layouts/Layout.astro')].join('\n');
+  assert.doesNotMatch(scripts, /<script>(?=\s*(?:\(function|if\(|\(\(\)))/ , 'no bare <script> block remains; each is explicitly type="module"');
+
+  // N7 — page tokens live in one stylesheet, not inline in two pages.
+  const tokens = read('src/styles/tokens-page.css');
+  assert.match(tokens, /\.svc-page\{/, 'services page tokens are in the shared sheet');
+  assert.match(tokens, /:root\{--text:/, 'index page tokens are in the shared sheet');
+  assert.doesNotMatch(index, /^:root\{--text:/m, 'index no longer carries its inline token block');
+  assert.equal((index.match(/tokens-page\.css/g) || []).length, 1, 'index imports the token sheet');
+  assert.equal((read('src/pages/services.astro').match(/tokens-page\.css/g) || []).length, 1, 'services imports the token sheet');
+
+  // N9 — the trailing-slash contract is stated in config, not left implicit.
+  const cfg = read('astro.config.mjs');
+  assert.match(cfg, /trailingSlash:\s*['"]always['"]/, 'trailingSlash is explicit');
+  assert.match(cfg, /format:\s*['"]directory['"]/, 'build.format is explicit');
 });
 
 console.log(`${checks}/${checks} static multipage checks passed across ${routes.length} pages. Not a browser or visual test.`);

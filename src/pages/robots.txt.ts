@@ -7,16 +7,12 @@
 // STAGING POSTURE: `Disallow: /` is DELIBERATE and is not flipped here. It is
 // one of the four switches named in src/layouts/Layout.astro; the launch flips
 // all four together. See that file before touching this line.
-import type { APIContext } from 'astro';
+import { absoluteUrl } from '../lib/site';
 
-export const GET = ({ url }: APIContext) => {
-  // BASE_URL arrives WITHOUT a trailing slash in this build (verified), so the
-  // slash is added deliberately — the first attempt concatenated it raw and
-  // produced "…/portfolio-astrositemap.xml".
-  const base = import.meta.env.BASE_URL.endsWith('/')
-    ? import.meta.env.BASE_URL
-    : `${import.meta.env.BASE_URL}/`;
-  const sitemap = `${url.origin}${base}sitemap.xml`;
+export const GET = () => {
+  // The Sitemap URL derives from the shared site module, not re-normalised here
+  // (2026-12-02 architecture audit, finding N1).
+  const sitemap = absoluteUrl('sitemap.xml');
   const body = `User-agent: *\nDisallow: /\n\nSitemap: ${sitemap}\n`;
   return new Response(body, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },

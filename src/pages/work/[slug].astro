@@ -6,6 +6,7 @@
 import Layout from '../../layouts/Layout.astro';
 import CaseStudy from '../../components/CaseStudy.astro';
 import { studies, neighbors } from '../../data/work';
+import { base } from '../../lib/site';
 import type { WorkStudy } from '../../data/work';
 
 export function getStaticPaths() {
@@ -14,7 +15,6 @@ export function getStaticPaths() {
 
 interface Props { study: WorkStudy; }
 const { study } = Astro.props as Props;
-const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 const { prev, next } = neighbors(study.slug);
 
 // Title and description are per-study and explicit, NOT derived from study.name:

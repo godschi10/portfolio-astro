@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
-const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+import '../styles/tokens-page.css';
+import { base } from '../lib/site';
 // Theme port (page-services.php): dark hero + proof strip, accordion services,
 // packages, maintenance, consulting, international pricing, closing CTA.
 // Staging has no /hire-me/ route, so hire-me CTAs point at /contact/.
@@ -225,7 +226,7 @@ const services = [
 </article>
 </Layout>
 <style is:global>
-.svc-page{--bg:var(--canvas);--surface:#fff;--text:var(--ink);--text-mid:#3a3a3a;--text-dim:var(--muted);--font-mono:var(--mono);--border-dark:#d4d0c8;--green-text:#00964e;--radius-sm:4px;--radius-md:8px;--radius-lg:12px;--radius-full:9999px;--space-1:4px;--t-slow:400ms ease}
+
 .services-hero{background:var(--text);padding-block:64px;padding-block:clamp(64px,10vw,112px) clamp(56px,7vw,88px);position:relative;overflow:visible}
 .services-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 80% at 90% 50%,rgba(124,58,237,.10) 0%,transparent 70%);pointer-events:none;clip-path:inset(0)}
 .services-hero .wrap{position:relative;z-index:1}

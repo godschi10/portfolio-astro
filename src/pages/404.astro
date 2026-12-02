@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { base } from '../lib/site';
 import '../styles/interior.css';
-const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 // MP 2297–2316: main portfolio all-device 404.
 ---
 <Layout title="404 — Page not found — Gwill Chijioke" description="This page does not exist. Find Work, Services, About or Contact, or return to the portfolio home page." noCanonical>
@@ -22,7 +22,7 @@ const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
   <p class="back-help">Go Back uses your browser history when available; otherwise it returns home.</p>
 </section>
 </Layout>
-<script>
+<script type="module">
 const goBack = document.querySelector('#go-back');
 goBack?.addEventListener('click', event => {
   if (event instanceof MouseEvent && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
