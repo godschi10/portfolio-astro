@@ -3,7 +3,7 @@
 **Status:** PARTIAL intake — brand-system section only. See §7 Scope.
 **Written:** 2026-09-17 (UTC)
 **Prepared by:** @researcher (delegated subagent)
-**Repo:** `/home/ubuntu/portfolio-astro` (staging-only Astro portfolio; production/DNS/WordPress untouched)
+**Repo:** this repository (staging-only Astro portfolio; production/DNS/WordPress untouched)
 
 ---
 

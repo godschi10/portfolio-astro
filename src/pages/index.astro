@@ -13,58 +13,32 @@ const description = "I’m Gwill. Design, development and search. One person thi
 // month or year boundary and invert the result.
 const builtAt = new Date();
 const yrs = Math.max(1, builtAt.getFullYear() - 2019 - (builtAt.getMonth() < 7 ? 1 : 0));
-// Homepage Android section pulls the latest posts AUTOMATICALLY at build time
-// (King order). AndroidScroll is an Astro site, so its feed is /rss.xml (Astro's
-// RSS convention), not WordPress's /feed/ or the blocked WP REST API.
-// Graceful fallback: last-verified real trio (2026-09-18) —
-// genuine titles/permalinks/dates, used only if the feed is unreachable.
-const ANDROID_FEED = 'https://androidscroll.com/rss.xml'; // REPOINT HERE IN ONE LINE
+// Homepage Android section. The feed is fetched in the CLIENT island only —
+// nothing is fetched at build time. The cards rendered below are a committed
+// snapshot, so `npm run build` depends on this repository and nothing else.
+// (2026-12-02 portability audit, finding 2: an in-build fetch made offline and
+// live builds produce different index.html hashes, and the fallback trio then
+// shipped three-month-stale titles.)
+//
+// REPOINTING AndroidScroll is NOT a one-line edit, and this comment used to
+// claim it was. These two constants single-source the feed URL and the allowed
+// host for the island (injected via define:vars). They do NOT cover the other
+// places that name AndroidScroll: the CSP connect-src in
+// src/layouts/Layout.astro, the header/footer/nav links in the same file, and
+// the feed expectations in scripts/check-multipage.mjs. Change all of them.
+const ANDROID_FEED = 'https://androidscroll.com/rss.xml';
 // SECURITY: the feed is untrusted input. Only an https link on androidscroll.com
 // (or a subdomain) may become an href; anything else is dropped, never rendered.
-// Validate AFTER entity-decoding — a feed can send `&#x6a;avascript:…`, and the
-// runtime decode() helper would turn that back into `javascript:` after a naive
-// pre-decode check had already passed it.
 const ALLOWED_FEED_HOST = 'androidscroll.com';
-const safeFeedLink = (raw) => {
-  try {
-    const u = new URL(String(raw).trim());
-    if (u.protocol !== 'https:') return null;
-    if (u.hostname !== ALLOWED_FEED_HOST && !u.hostname.endsWith('.' + ALLOWED_FEED_HOST)) return null;
-    return u.href;
-  } catch { return null; }
-};
-const decodeEntities = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
-// A malformed <pubDate> does not throw: new Date('garbage').toLocaleDateString()
-// returns the STRING "Invalid Date", which would print on the card. Test the
-// parsed date itself and emit nothing when it is invalid.
-const formatPostDate = (d) => { const t = new Date(d); return Number.isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
-// Extract the text of the first <tag>…</tag> inside an RSS <item> body, decode entities.
-const rssTag = (xml, tag) => { const m = xml.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`)); return m ? decodeEntities(m[1].trim()) : ''; };
+// Server-rendered snapshot of the three newest feed items, observed 2026-12-02.
+// The ten newest items in the feed share one <pubDate>, so document order (which
+// the feed publishes newest-first) is the tiebreak. These are the no-JS and
+// offline cards; the island replaces them with the live three when it can.
 const androidFallback = [
-  { title: 'Check Battery Health Android: 5 Tests That Work (2026)', link: 'https://androidscroll.com/test-phone-battery-health/', date: 'Sep 17, 2026', category: 'Guides & How-tos' },
-  { title: 'Samsung Secret Codes: 9 Safe Tests for Galaxy (2026)', link: 'https://androidscroll.com/samsung-secret-codes-test-phone/', date: 'Sep 16, 2026', category: 'Guides & How-tos' },
-  { title: 'How to Test Used Phone: 9 Checks in 5 Minutes (2026)', link: 'https://androidscroll.com/how-to-test-used-phone/', date: 'Sep 16, 2026', category: 'Guides & How-tos' },
+  { title: 'Best Android Apps and Gear for Content Creators', link: 'https://androidscroll.com/best-android-apps-for-creators/', date: 'Dec 2, 2026', category: 'Best Apps' },
+  { title: 'Best Android Phones for Kids', link: 'https://androidscroll.com/best-android-phones-for-kids/', date: 'Dec 2, 2026', category: 'Best Phones' },
+  { title: 'Best Android Phones for Seniors', link: 'https://androidscroll.com/best-android-phones-for-seniors/', date: 'Dec 2, 2026', category: 'Best Phones' },
 ];
-// Parse RSS <item>s server-side, sort by <pubDate> descending, take the 3 newest.
-const parseRssItems = (xml) => {
-  const items = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/g)].map(m => {
-    const body = m[1];
-    const pubDate = rssTag(body, 'pubDate');
-    return { title: rssTag(body, 'title'), link: safeFeedLink(rssTag(body, 'link')), date: formatPostDate(pubDate), _ts: Date.parse(pubDate) || 0, category: rssTag(body, 'category') };
-  }).filter(p => p.title && p.link); // a link that failed the allowlist is null, so the item is dropped
-  items.sort((a, b) => b._ts - a._ts);
-  return items.slice(0, 3).map(({ title, link, date, category }) => ({ title, link, date, category }));
-};
-let androidPosts = androidFallback;
-try {
-  // 8s cap: a feed host that accepts the connection but never answers must not
-  // stall the whole build. Rejections AND the abort land in the same catch.
-  const feedRes = await fetch(ANDROID_FEED, { signal: AbortSignal.timeout(8000) });
-  if (feedRes.ok) {
-    const mapped = parseRssItems(await feedRes.text());
-    if (mapped.length) androidPosts = mapped;
-  }
-} catch { /* feed unreachable or timed out at build — honest cached fallback above */ }
 ---
 <Layout title={title} description={description}>
 <section class="hero" aria-labelledby="hero-title"><div class="wrap">
@@ -106,7 +80,7 @@ try {
 <section class="blog-preview-section section" aria-labelledby="blog-heading"><div class="container">
 <div class="section-header"><div><p class="section-title">Writing</p><h2 id="blog-heading" class="section-headline">Latest from the <em>android blog</em></h2></div><a href="https://androidscroll.com" class="section-link" target="_blank" rel="noopener noreferrer">Visit android blog <span aria-hidden="true">&#x2197;</span></a></div>
 <div class="blog-grid" id="android-grid">
-{androidPosts.map(post => (
+{androidFallback.map(post => (
 <a href={post.link} class="post-card" target="_blank" rel="noopener noreferrer"><div class="post-card__body"><p class="post-card__category">{post.category}</p><h3 class="post-card__title">{post.title}</h3><span class="sr-only">(opens in new tab)</span><div class="post-card__meta"><span>{post.date}</span></div><span class="post-card__arrow" aria-hidden="true">&#x2192;</span></div></a>
 ))}
 </div>
@@ -119,13 +93,16 @@ try {
 </div></section>
 <script>if(matchMedia('(min-width:1024px)').matches){document.querySelectorAll('.services-list details').forEach(d=>d.open=true)}</script>
 <script>(function(){var el=document.getElementById('hero-clock');if(!el)return;function tick(){try{el.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Africa/Lagos',hour:'2-digit',minute:'2-digit'})}catch(e){}}tick();setInterval(tick,20000)})();</script>
-<script is:inline>(function(){/* ANDROID FEED URL — REPOINT HERE IN ONE LINE (AndroidScroll is an Astro site; its feed is /rss.xml). */
-var ANDROID_FEED_URL='https://androidscroll.com/rss.xml';
+<script is:inline define:vars={{ ANDROID_FEED, ALLOWED_FEED_HOST }}>(function(){
+/* ANDROID_FEED and ALLOWED_FEED_HOST above are the frontmatter constants, injected
+   by define:vars — this island does not restate either literal. Repointing
+   AndroidScroll is not one line: also edit the CSP connect-src and the nav/footer
+   links in Layout.astro, and the feed pins in scripts/check-multipage.mjs. */
 function decode(s){try{var t=document.createElement('textarea');t.innerHTML=String(s||'');return t.value}catch(e){return String(s||'')}}
 function fmt(d){var t=new Date(d);return isNaN(t.getTime())?'':t.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}
 function render(posts){var g=document.getElementById('android-grid');if(!g||!posts||!posts.length)return;while(g.firstChild)g.removeChild(g.firstChild);posts.slice(0,3).forEach(function(p){var a=document.createElement('a');a.href=p.link;a.className='post-card';a.target='_blank';a.rel='noopener noreferrer';var b=document.createElement('div');b.className='post-card__body';var c=document.createElement('p');c.className='post-card__category';c.textContent=p.category||'';var h=document.createElement('h3');h.className='post-card__title';h.textContent=p.title;var s=document.createElement('span');s.className='sr-only';s.textContent='(opens in new tab)';var m=document.createElement('div');m.className='post-card__meta';var d=document.createElement('span');d.textContent=p.date||'';m.appendChild(d);var ar=document.createElement('span');ar.className='post-card__arrow';ar.setAttribute('aria-hidden','true');ar.textContent='\u2192';b.appendChild(c);b.appendChild(h);b.appendChild(s);b.appendChild(m);b.appendChild(ar);a.appendChild(b);g.appendChild(a)})}
-function parseRss(xml){var out=[];try{var doc=new DOMParser().parseFromString(xml,'text/xml');if(!doc||!doc.getElementsByTagName('item').length)return out;var items=doc.getElementsByTagName('item');for(var i=0;i<items.length;i++){var it=items[i];var title=decode((it.getElementsByTagName('title')[0]||{}).textContent||'');var link=(function(raw){try{var u=new URL(String(raw).trim());if(u.protocol!=='https:')return '';if(u.hostname!=='androidscroll.com'&&!u.hostname.endsWith('.androidscroll.com'))return '';return u.href}catch(e){return ''}})(decode((it.getElementsByTagName('link')[0]||{}).textContent||''));var pub=decode((it.getElementsByTagName('pubDate')[0]||{}).textContent||'');var cat=decode((it.getElementsByTagName('category')[0]||{}).textContent||'');if(!title||!link)continue;out.push({title:title,link:link,date:fmt(pub),category:cat,_ts:Date.parse(pub)||0})}out.sort(function(a,b){return b._ts-a._ts});return out.slice(0,3)}catch(e){return out}}
-function fetchLive(){try{fetch(ANDROID_FEED_URL,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(xml){var m=parseRss(xml);if(m.length)render(m)}).catch(function(){/* built-in cards stay silently */})}catch(e){/* built-in cards stay silently */}}
+function parseRss(xml){var out=[];try{var doc=new DOMParser().parseFromString(xml,'text/xml');if(!doc||!doc.getElementsByTagName('item').length)return out;var items=doc.getElementsByTagName('item');for(var i=0;i<items.length;i++){var it=items[i];var title=decode((it.getElementsByTagName('title')[0]||{}).textContent||'');var link=(function(raw){try{var u=new URL(String(raw).trim());if(u.protocol!=='https:')return '';if(u.hostname!==ALLOWED_FEED_HOST&&!u.hostname.endsWith('.'+ALLOWED_FEED_HOST))return '';return u.href}catch(e){return ''}})(decode((it.getElementsByTagName('link')[0]||{}).textContent||''));var pub=decode((it.getElementsByTagName('pubDate')[0]||{}).textContent||'');var cat=decode((it.getElementsByTagName('category')[0]||{}).textContent||'');if(!title||!link)continue;out.push({title:title,link:link,date:fmt(pub),category:cat,_ts:Date.parse(pub)||0})}out.sort(function(a,b){return b._ts-a._ts});return out.slice(0,3)}catch(e){return out}}
+function fetchLive(){try{fetch(ANDROID_FEED,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(xml){var m=parseRss(xml);if(m.length)render(m)}).catch(function(){/* built-in cards stay silently */})}catch(e){/* built-in cards stay silently */}}
 /* PageSpeed: the island fetch never blocks LCP — the network fires only when the grid nears the viewport (lazy) with an idle-callback fallback and an 8s safety kick, whichever comes first. No parse-time preconnect (it fired at parse but the fetch is deferred past LCP, so the audit flagged it unused) — a dns-prefetch is injected lazily instead, only when the island fetch starts. */
 var islandStarted=false;function kickIsland(){if(islandStarted)return;islandStarted=true;try{if(!document.querySelector('link[data-android-dns]')){var dns=document.createElement('link');dns.rel='dns-prefetch';dns.href='https://androidscroll.com';dns.setAttribute('data-android-dns','');document.head.appendChild(dns)}}catch(e){}fetchLive()}
 try{var islandGrid=document.getElementById('android-grid'),islandSeen=false;function idleKick(){try{if('requestIdleCallback' in window){requestIdleCallback(kickIsland,{timeout:5000})}else{setTimeout(kickIsland,2000)}}catch(e){setTimeout(kickIsland,2000)}}
@@ -138,7 +115,7 @@ if(islandGrid&&'IntersectionObserver' in window){var islandIO=new IntersectionOb
 @media(min-width:1024px){.hero{padding-top:72px;padding-bottom:110px}.hero-grid{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);column-gap:48px;row-gap:24px}.intro{grid-column:1/-1}h1{grid-column:1;grid-row:2}.folio{grid-column:2;grid-row:2/5;align-self:center;margin-top:16px;margin-left:32px;padding-bottom:16px}.hero-actions{grid-column:1;grid-row:4;margin-top:8px}.hero-meta{grid-column:1;grid-row:3}.intent{grid-template-columns:1fr;gap:20px}.intent div{display:grid}.intent dt{margin:0}.code-body{padding:28px 24px}.code-bar,.code-caption{padding-inline:24px}.code-caption{flex-wrap:wrap}}
 @media(max-width:767px){.code-body{padding:16px 20px}.comment-content{display:inline;padding:0;margin:0}.code-rule{margin:16px 0}.intent{gap:8px}.intent .note{display:inline;margin-left:8px}.code-caption{padding:10px 20px}.code-bar{padding:10px 20px}.hero-actions{align-self:start}.hero-grid{row-gap:24px}}
 @media(max-width:359px){.hero{padding-top:32px}.hero .rank{max-width:100%}.cursor{display:none}}
-:root{--font-body:"NairaSign",-apple-system,"Segoe UI",Roboto,sans-serif;--text:#0d0d0d;--text-mid:#3a3a3a;--text-dim:#6e6e6e;--bg:#f7f6f3;--surface:#fff;--border-dark:#d4d0c8;--purple-light:rgba(124,58,237,.08);--radius-md:8px;--radius-lg:12px;--radius-full:9999px;--shadow-md:0 4px 12px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06);--shadow-lg:0 8px 32px rgba(0,0,0,.1),0 16px 48px rgba(0,0,0,.08);--t-slow:400ms ease;--space-1:4px;--space-8:96px}
+:root{--text:#0d0d0d;--text-mid:#3a3a3a;--text-dim:#6e6e6e;--bg:#f7f6f3;--surface:#fff;--border-dark:#d4d0c8;--purple-light:rgba(124,58,237,.08);--radius-md:8px;--radius-lg:12px;--radius-full:9999px;--shadow-md:0 4px 12px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06);--shadow-lg:0 8px 32px rgba(0,0,0,.1),0 16px 48px rgba(0,0,0,.08);--t-slow:400ms ease;--space-1:4px;--space-8:96px}
 .btn--secondary{background:transparent;color:var(--text);border-color:var(--border-dark)}.btn--secondary:hover{background:var(--text);color:var(--bg);border-color:var(--text)}
 .container{width:100%;max-width:var(--wide-width);margin-inline:auto;padding-inline:16px;padding-inline:clamp(16px,5vw,80px)}.section{padding-block:48px;padding-block:clamp(48px,8vw,128px)}
 .section-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:var(--space-6);gap:var(--space-4);flex-wrap:wrap}.section-title{font-family:var(--mono);font-size:11px;font-size:clamp(11px,1.2vw,13px);font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);margin:0 0 var(--space-2)}.section-headline{font-family:var(--mono);font-size:24px;font-size:clamp(24px,3.5vw,40px);font-weight:700;letter-spacing:-.03em;color:var(--text);margin:0}.section-headline em{font-style:normal;color:var(--purple)}.section-link{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text-dim);text-decoration:none;display:inline-flex;align-items:center;gap:var(--space-1);white-space:nowrap;flex-shrink:0;min-height:48px}.section-link:hover{color:var(--purple)}

@@ -7,9 +7,9 @@
 > current state.
 
 **Date:** 2026-09-18 · **Scope:** RESEARCH ONLY, no code changed.
-**Astro:** `/home/ubuntu/portfolio-astro` (static, 8 routes: `/ /about/ /work/ /services/ /contact/ /privacy/ /terms/` + 404)
+**Astro:** this repository (static, 8 routes: `/ /about/ /work/ /services/ /contact/ /privacy/ /terms/` + 404)
 **Staging:** `https://godschi10.github.io/portfolio-astro/` (robots noindex — staging only, deliberate)
-**Bar:** `/home/ubuntu/gwillchijioke-theme` (`inc/seo.php` + `inc/head.php`, plus `docs/SEO-AUDIT-2026-08-15.md`)
+**Bar:** the build box's `gwillchijioke-theme` checkout (`inc/seo.php` + `inc/head.php`, plus `docs/SEO-AUDIT-2026-08-15.md`)
 
 ## Verdicts per area (present / partial / missing)
 

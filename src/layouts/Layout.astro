@@ -4,10 +4,20 @@
 interface Props { title: string; description: string; noCanonical?: boolean; }
 const { title, description, noCanonical = false } = Astro.props;
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+// THE LAUNCH SWITCH. Staging posture is FOUR independent switches; this one
+// drives the first two. Flipping only this constant is a HALF cutover and is not
+// a launch — all four move together:
+//   1. this STAGING constant → the per-page <meta name="robots"> below;
+//   2. this STAGING constant → the <meta name="deployment"> marker below;
+//   3. src/pages/robots.txt.ts `Disallow: /` (SEPARATE — generated there, not here);
+//   4. the CSP `form-action 'none'` in the meta policy below (SEPARATE — it must
+//      be widened deliberately on the day a contact-form backend exists).
+// scripts/check-multipage.mjs asserts all four are in staging posture, so a
+// partial flip fails the gate instead of shipping half-indexable.
+const STAGING = true;
 // Staging-safe SEO (theme spec: gwillchijioke-theme inc/head.php + inc/seo.php).
 // Staging keeps the Pages origin + /portfolio-astro base everywhere — the
-// production cutover repoints origin/base, drops the site-wide noindex and the
-// deployment marker, and flips robots.txt to allow. Noindex stays ON here.
+// production cutover repoints origin/base and flips the four switches above.
 const origin = (Astro.site?.toString() ?? 'https://godschi10.github.io').replace(/\/$/, '');
 const homeUrl = `${origin}${base}`;
 const routePath = Astro.url.pathname.replace(/index\.html$/, '');
@@ -41,15 +51,15 @@ const fontFaces = [400, 700, 800].map(weight =>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-kAsuPTBWjsCcHIw3F6vhkei5A6XuzhFefWsn1yHHtdM=' 'sha256-0/VoLxnzXPzntCn9vnHkFk87zUHo7WwmJh5IA0nhqAI=' 'sha256-fiYqvoQH3LUJsO6P5q05yOfArgF2F5YkcMQs7g+Dj18=' 'sha256-bvteLZ64V6fMEHc6CuHrTIIBSSWYg4+x2tSeSqCbing=' 'sha256-P3ixyJMskkmEpB2l9N5acD8L6CAXFvr0EVyjOm+gS/M='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://androidscroll.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
-<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-RHND6A/g/zWDFhePO9zp/9SXumoZeOxiDyK9yY3IjN0=' 'sha256-0/VoLxnzXPzntCn9vnHkFk87zUHo7WwmJh5IA0nhqAI=' 'sha256-fiYqvoQH3LUJsO6P5q05yOfArgF2F5YkcMQs7g+Dj18=' 'sha256-bvteLZ64V6fMEHc6CuHrTIIBSSWYg4+x2tSeSqCbing=' 'sha256-P3ixyJMskkmEpB2l9N5acD8L6CAXFvr0EVyjOm+gS/M='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://androidscroll.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta name="robots" content={STAGING ? "noindex,nofollow" : "index,follow"}>
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#7c3aed">
 <link rel="preload" href={`${base}fonts/jetbrains-mono-latin-800-normal.woff2`} as="font" type="font/woff2" crossorigin>
 <link rel="preload" href={`${base}fonts/jetbrains-mono-latin-700-normal.woff2`} as="font" type="font/woff2" crossorigin>
 <title>{title}</title>
 <meta name="description" content={description}>
-<meta name="deployment" content="GitHub Pages staging — not production">
+<meta name="deployment" content={STAGING ? "GitHub Pages staging — not production" : "production"}>
 {!noCanonical && <link rel="canonical" href={canonical}>}
 <link rel="icon" type="image/svg+xml" href={`${base}icons/icon.svg`}>
 <link rel="icon" type="image/png" sizes="16x16" href={`${base}icons/icon-16.png`}>

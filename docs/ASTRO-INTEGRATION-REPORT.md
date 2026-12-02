@@ -4,7 +4,7 @@
 
 ## Artifact and changes
 
-`/home/ubuntu/portfolio-astro/src/pages/index.astro` and generated `dist/` contain the refined header/hero. Existing source was already modified before this leg; a recovery snapshot is `/tmp/portfolio-index-before-integration.astro`. No unrelated working-tree changes were reverted.
+`src/pages/index.astro` and generated `dist/` contain the refined header/hero. Existing source was already modified before this leg; a recovery snapshot is `/tmp/portfolio-index-before-integration.astro`. No unrelated working-tree changes were reverted.
 
 Changed paths:
 - `src/pages/index.astro`: mockup CSS/layout port; dynamic BASE_URL-aware font rules; fixed warm-light theme; exact wordmark and H1; grain absent; desktop folio `margin-left:32px` retained.
@@ -14,7 +14,7 @@ Changed paths:
 - `docs/check-astro-integration.py`: focused source/emitted contracts. **Deleted 2026-12-01** — it asserted against `index.astro` only and had been failing 5/6 since the chrome moved to `Layout.astro`; superseded by `scripts/check-multipage.mjs`.
 - `docs/ASTRO-INTEGRATION-REPORT.md`: this evidence.
 - Generated `dist/index.html`, `dist/_astro/` CSS and `dist/fonts/` assets.
-- `/home/ubuntu/androidscroll/PENDING-WORK.md`: portfolio integration entry only; no AndroidScroll site implementation changes.
+- the build box's `androidscroll/PENDING-WORK.md`: portfolio integration entry only; no AndroidScroll site implementation changes.
 
 Mockup source, fonts, captures and verification originals are preserved. `astro.config.mjs` is unchanged. No git commit/push/deploy, production, DNS or WordPress operation.
 
@@ -30,7 +30,7 @@ Mockup source, fonts, captures and verification originals are preserved. `astro.
 ## Exact single build output
 
 Command: `NODE_OPTIONS=--max-old-space-size=384 npm run build`
-Workdir: `/home/ubuntu/portfolio-astro` · Exit code: **0**
+Workdir: this repository on the build box · Exit code: **0**
 
 ```text
 npm notice run portfolio-astro@0.2.0 build
@@ -40,7 +40,7 @@ npm notice run astro build
 15:00:31 [types] Generated 191ms
 15:00:31 [build] output: "static"
 15:00:31 [build] mode: "static"
-15:00:31 [build] directory: /home/ubuntu/portfolio-astro/dist/
+15:00:31 [build] directory: /home/opc/projects/portfolio-astro/dist/
 15:00:31 [build] Collecting build info...
 15:00:31 [build] ✓ Completed in 299ms.
 15:00:31 [build] Building static entrypoints...

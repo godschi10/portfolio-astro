@@ -6,7 +6,7 @@
 
 ## 1. Evidence and interpretation
 
-- **MP:** `/home/ubuntu/.hermes/cache/documents/doc_6e871ac65d57_gwillchijioke-master-plan-1.md`, 10,102 lines. All MP numeric citations below refer to lines actually returned in bounded reads in this leg. Search hits are discovery evidence only unless their surrounding range was read.
+- **MP:** the build box's `.hermes/cache/documents/doc_6e871ac65d57_gwillchijioke-master-plan-1.md`, 10,102 lines. All MP numeric citations below refer to lines actually returned in bounded reads in this leg. Search hits are discovery evidence only unless their surrounding range was read.
 - **HB:** `docs/HOMEPAGE-DESIGN-BRIEF.md`, all 165 lines read. Its recommendations remain proposals where labeled as such; this report supplies architecture evidence, not new visual opinions.
 - **IX-A:** `src/pages/index.astro`, first read in this leg: 92-line header/hero integration version. This is a historical snapshot, not the latest working tree.
 - **IX-B:** same file, reread after concurrent changes were detected: 32 lines, now imports `../layouts/Layout.astro` at lines 2–6. Read fully and read-only.

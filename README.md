@@ -4,13 +4,31 @@ Personal portfolio site for Gwill Chijioke, built with Astro.
 
 ## Status
 
-**v0.14.33 — staging build.** 11 pages sharing one Layout; **58/58** static checks; deployed to GitHub Pages at https://godschi10.github.io/portfolio-astro/.
+**v0.14.34 — staging build.** 11 pages sharing one Layout; **62/62** static checks; deployed to GitHub Pages at https://godschi10.github.io/portfolio-astro/.
 
 The site is deliberately in **staging posture**: every page carries `noindex,nofollow` and `robots.txt` is `Disallow: /`. It cannot be indexed or rank until that is lifted — a launch decision, not an oversight.
 
+## Deploy
+
+The publish path is **manual and branch-based**. There is **no CI** in this repository.
+
+1. `npm run build` — the built `dist/` tree is the artifact.
+2. The contents of `dist/` are committed onto the **`pages-dist` branch** and pushed.
+3. GitHub Pages serves that branch.
+
+**`main` alone does not deploy.** Pushing to `main` changes nothing public until the
+built tree lands on `pages-dist`. `pages-dist` is the artifact; `main` is the source.
+(`docs/` is historical evidence and is not a build input — the build reads `src/`,
+`public/` and `astro.config.mjs` only.)
+
+Because sitemap, robots and web-app manifest are now generated at build time from
+`site` + `base` in `astro.config.mjs`, any origin/base change propagates to all three
+automatically — they no longer need to be hand-edited (and must not be: a static copy
+in `public/` would shadow the generated one).
+
 ## Implementation
 
-- Astro 7.4.13, `output: "static"`, vanilla CSS/JS; one dependency (`astro`), 287 locked packages.
+- Astro 7.4.13, `output: "static"`, vanilla CSS/JS; one dependency (`astro`), 287 locked packages. Node **`>=22.23.4`** is declared in `package.json` and pinned in `.nvmrc` — Astro's own requirement, not a guess.
 - Fixed warm-light palette; JetBrains Mono 800 headline, self-hosted Latin WOFF2 400/700/800 faces with `font-display: swap` and a size-adjusted fallback. No external font calls.
 - All CSS is inlined into each page's `<head>` (`inlineStylesheets: 'always'`), so no stylesheet blocks first paint.
 - Responsive 320→1440, persistent compact Hire Me, opaque full-screen mobile menu with focus containment, `inert` background, Escape and focus-return handling.
@@ -20,7 +38,7 @@ The site is deliberately in **staging posture**: every page carries `noindex,nof
 
 ```sh
 npm run build
-node scripts/check-multipage.mjs        # the real gate: 58/58 across 11 pages
+node scripts/check-multipage.mjs        # the real gate: 62/62 across 11 pages
 ```
 
 `scripts/check-multipage.mjs` asserts against **built output in `dist/`**, not source alone. Any new assertion must be shown to FAIL on known-bad input before its PASS is trusted.
@@ -35,7 +53,7 @@ node scripts/check-multipage.mjs        # the real gate: 58/58 across 11 pages
 
 - No server, no API routes, no Pages Functions, no auth, no cookies, no client storage. The contact form is a disabled preview; nothing submits.
 - Zero third-party JavaScript. All scripts are inline and same-origin.
-- The only untrusted input is the androidscroll.com RSS feed, parsed both at build time and in a client island. Feed links are **allowlisted** to `https:` on `androidscroll.com` before they can reach an `href`.
+- The only untrusted input is the androidscroll.com RSS feed, parsed in a client island at runtime. Nothing is fetched at build time, so the build is hermetic: the homepage HTML depends only on this repository. Feed links are **allowlisted** to `https:` on `androidscroll.com` before they can reach an `href`.
 - A strict hash-based CSP ships as a `<meta http-equiv>` in `Layout.astro` (GitHub Pages cannot send response headers). `scripts/check-multipage.mjs` fails the build if any inline-script hash drifts from the CSP.
 
 ## Key paths

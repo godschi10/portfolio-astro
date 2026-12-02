@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
-import { resolve, relative, dirname } from 'node:path';
+import { resolve, relative, dirname, isAbsolute } from 'node:path';
 import { createHash } from 'node:crypto';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = resolve(root, 'dist');
-const base = '/portfolio-astro/';
+// The base is READ from astro.config.mjs, never restated here. A hardcoded copy
+// failed any legitimate base change at check 3 with 56 checks never run — a gate
+// that cannot be run against a differently-based build cannot verify a migration.
+const config = (await import(resolve(root, 'astro.config.mjs'))).default;
+const base = config.base.endsWith('/') ? config.base : `${config.base}/`;
+const site = (config.site ?? '').replace(/\/$/, '');
+assert.ok(site, 'astro.config.mjs must set `site` — every canonical, sitemap URL and OG url derives from it');
+assert.ok(base.startsWith('/') && base.endsWith('/'), `base must be a rooted, slash-terminated path (got ${base})`);
 const read = name => readFileSync(resolve(root, name), 'utf8');
 const routes = [
   ['index.html', 'index', 'Gwill Chijioke — Web Design, Development & SEO', 'I design. I build. I make it rank.'],
@@ -111,7 +118,11 @@ function assetPath(url, parent) {
 function verifyAsset(url, parent, seen) {
   const path = assetPath(url, parent);
   if (!path) return;
-  assert.ok(path.startsWith(`${dist}/`), `resource stays inside dist: ${url}`);
+  // Containment via path.relative, not a string prefix: on Windows resolve()
+  // yields `C:\repo\dist\x` and the old `${dist}/` prefix test failed EVERY
+  // asset. A relative path that starts with '..' is the only real escape.
+  const rel = relative(dist, path);
+  assert.ok(rel && !rel.startsWith('..') && !isAbsolute(rel), `resource stays inside dist: ${url}`);
   assert.ok(existsSync(path) && statSync(path).isFile(), `asset exists: ${url}`);
   if (seen.has(path)) return;
   seen.add(path);
@@ -315,23 +326,27 @@ check('shared navigation reaches all draft routes without scope interception', (
     for (const route of ['about', 'work', 'services', 'contact']) assert.ok(nav.includes(`href="${base}${route}/"`));
   }
 });
-check('homepage android island: RSS feed, fetch-FIRST, one-line feed URL', () => {
+check('homepage android island: RSS feed, fetch-FIRST, single-sourced feed URL', () => {
   const src = read('src/pages/index.astro');
   assert.ok(src.includes('id="android-grid"'), 'android grid has island mount id');
-  assert.equal((src.match(/ANDROID_FEED_URL/g) || []).length >= 2, true, 'single feed-URL constant defined and used');
-  // The feed URL must be the one-line repoint constant, and it must be Astro's
-  // RSS convention — the WP REST API (/wp-json/) is Cloudflare-403 from here.
-  assert.match(src, /const ANDROID_FEED = 'https:\/\/androidscroll\.com\/rss\.xml';/, 'build-time feed points at /rss.xml (one-line repoint)');
-  assert.match(src, /var ANDROID_FEED_URL='https:\/\/androidscroll\.com\/rss\.xml';/, 'island client feed points at /rss.xml');
+  // 2026-12-02 portability audit: the build-time fetch is gone, so the URL is
+  // single-sourced in frontmatter and injected into the island by define:vars.
+  // The old `ANDROID_FEED_URL` literal no longer exists, on purpose.
+  assert.match(src, /const ANDROID_FEED = 'https:\/\/androidscroll\.com\/rss\.xml';/, 'frontmatter feed constant points at /rss.xml');
+  assert.match(src, /const ALLOWED_FEED_HOST = 'androidscroll\.com';/, 'frontmatter host constant is single-sourced');
+  assert.match(src, /<script is:inline define:vars=\{\{ ANDROID_FEED, ALLOWED_FEED_HOST \}\}>/, 'the island receives both constants via define:vars');
+  // Neither literal may be restated inside the island: that is what made the
+  // old "repoint in one line" claim false.
+  const island = src.slice(src.indexOf('<script is:inline define:vars'));
+  assert.equal(island.includes("'https://androidscroll.com/rss.xml'"), false, 'island does not restate the feed URL');
   assert.ok(!src.includes('wp-json'), 'the 403-blocked WP REST API is gone from the source');
-  assert.match(src, /REPOINT HERE IN ONE LINE/, 'feed URL marked as one-line repoint');
   // FETCH-FIRST: the island must fetch on every load without serving a stale
   // cache ahead of the network answer.
   assert.ok(!src.includes('CACHE_TTL'), 'the ~1hr stale-first localStorage TTL is gone');
   assert.ok(!/localStorage/.test(src), 'no localStorage read/write path remains in the island');
   assert.match(src, /function fetchLive\(\)\{try\{fetch\(/, 'fetchLive fetches immediately — no cached render before the network');
   assert.match(src, /cache:'no-store'/, 'the fetch bypasses the HTTP cache so every refresh is fresh');
-  // RSS parsed from the live response, server-side already done the same way.
+  // RSS parsed from the live response, in the client island.
   assert.match(src, /parseRss\(xml\)/, 'island parses RSS items client-side');
   assert.match(src, /getElementsByTagName\('item'\)/, 'island reads RSS <item> nodes');
   // Silent failure preserved; build-time cards are the no-JS/offline fallback.
@@ -345,7 +360,8 @@ check('homepage android island: RSS feed, fetch-FIRST, one-line feed URL', () =>
   // Safety: no innerHTML construction from feed data.
   assert.match(src, /textContent/, 'island renders via textContent (no innerHTML injection)');
   assert.ok(home.includes('id="android-grid"'), 'built homepage carries the island mount');
-  assert.ok(home.includes('ANDROID_FEED_URL'), 'built homepage ships the island script');
+  assert.ok(home.includes('const ANDROID_FEED = '), 'built homepage ships the define:vars constant');
+  assert.ok(home.includes('const ALLOWED_FEED_HOST = '), 'built homepage ships the host constant');
   assert.equal((home.match(/class="post-card"/g) || []).length, 4, 'build-time fallback cards intact (3 android + 1 finance)');
 });
 check('feed links are allowlisted: https + androidscroll.com only, both paths', () => {
@@ -362,24 +378,23 @@ check('feed links are allowlisted: https + androidscroll.com only, both paths', 
   // (hostile feed blocked end to end) is recorded in the audit report.
   const src = read('src/pages/index.astro');
 
-  // 1. A single named helper must exist and enforce both conditions.
-  assert.match(src, /const safeFeedLink = \(raw\) =>/, 'a named safeFeedLink() guard exists');
-  const helper = src.slice(src.indexOf('const safeFeedLink'), src.indexOf('const decodeEntities'));
-  assert.match(helper, /u\.protocol !== 'https:'/, 'build guard rejects any non-https scheme');
-  assert.match(helper, /ALLOWED_FEED_HOST/, 'build guard checks the host');
-  assert.match(helper, /endsWith\('\.' \+ ALLOWED_FEED_HOST\)/, 'subdomains accepted by suffix, not by substring');
-
-  // 2. The build-time parser must route its link through the guard.
-  assert.match(src, /link: safeFeedLink\(rssTag\(body, 'link'\)\)/, 'build-time parse validates the link');
-
-  // 3. The runtime island must validate too, AFTER decoding (an entity-encoded
+  // 1. The build-time parser is gone with the build-time fetch (2026-12-02
+  //    portability audit). The island's guard is now the ONLY path that turns a
+  //    feed <link> into an href, so it is asserted directly and its behaviour
+  //    is unchanged: https only, on androidscroll.com or a subdomain.
+  // 2. The runtime island must validate AFTER decoding (an entity-encoded
   //    `&#x6a;avascript:` only becomes `javascript:` once decode() has run).
-  const island = src.slice(src.indexOf('<script is:inline>'));
+  const island = src.slice(src.indexOf('<script is:inline define:vars'));
+  assert.ok(island.length > 1000, 'island script located');
   assert.match(island, /new URL\(String\(raw\)\.trim\(\)\)/, 'island re-implements the URL parse');
   assert.match(island, /u\.protocol!=='https:'/, 'island rejects non-https');
-  assert.match(island, /hostname!=='androidscroll\.com'/, 'island rejects foreign hosts');
-  assert.match(island, /endsWith\('\.androidscroll\.com'\)/, 'island accepts only androidscroll subdomains');
+  assert.match(island, /u\.hostname!==ALLOWED_FEED_HOST/, 'island rejects foreign hosts');
+  assert.match(island, /endsWith\('\.'\+ALLOWED_FEED_HOST\)/, 'island accepts only androidscroll subdomains');
   assert.match(island, /\}\)\(decode\(/, 'island validates the DECODED link, closing the entity bypass');
+
+  // 3. The host allowlist must be single-sourced, not a second literal that can
+  //    drift from the frontmatter constant the build ships.
+  assert.equal(island.includes("'androidscroll.com'"), false, 'island does not hardcode the host a second time');
 
   // 4. The old unguarded assignment must be gone.
   assert.equal(island.includes("var link=decode((it.getElementsByTagName('link')[0]||{}).textContent||'').trim();"), false, 'the unguarded decode-only link assignment is gone');
@@ -637,17 +652,17 @@ check('no unreachable defensive code in the date formatters', () => {
   // The audit found two try/catch blocks that could never fire, because
   // new Date(x).toLocaleDateString() RETURNS the string "Invalid Date" instead of
   // throwing. Deleting the try/catch alone would have kept the bug; the fix tests
-  // the parsed date. Assert the test exists in BOTH the build parser and island.
+  // the parsed date. One formatter remains: the build-time one went with the
+  // build-time fetch (2026-12-02 portability audit). The island's must keep the test.
   const src = read('src/pages/index.astro');
-  assert.equal((src.match(/toLocaleDateString\('en-US'/g) || []).length, 2, 'both date formatters still present');
+  assert.equal((src.match(/toLocaleDateString\('en-US'/g) || []).length, 1, 'the island date formatter is present');
   // Scope to the date formatters themselves: the island has OTHER catches
-  // (safeFeedLink, decode) that legitimately return an empty string.
-  const dateFormatters = [...src.matchAll(/^.*(?:const formatPostDate|function fmt).*$/gm)].map(m => m[0]);
-  assert.equal(dateFormatters.length, 2, 'found both date formatters');
+  // (decode) that legitimately return an empty string.
+  const dateFormatters = [...src.matchAll(/^.*(?:function fmt).*$/gm)].map(m => m[0]);
+  assert.equal(dateFormatters.length, 1, 'found the island date formatter');
   for (const fn of dateFormatters) {
     assert.doesNotMatch(fn, /catch/, 'no try/catch in a date formatter (it cannot throw)');
   }
-  assert.match(src, /Number\.isNaN\(t\.getTime\(\)\)\s*\?\s*''/, 'build parser tests the parsed date');
   assert.match(src, /isNaN\(t\.getTime\(\)\)/, 'island tests the parsed date');
 });
 
@@ -678,6 +693,109 @@ check('no per-page token shadows a Layout global', () => {
   assert.equal((services.match(/var\(--green-text\)/g) || []).length, 2, 'both checkmark consumers use the renamed token');
   // And the global value is what services actually ships.
   assert.match(pages.get('services'), /--green:#00c96e/, 'services ships the site-wide --green');
+});
+
+// ---- deployment artefacts (2026-12-02 portability audit) --------------------
+// sitemap/robots/manifest are generated from site+base now, but `public/` is
+// copied verbatim, so before the fix these three silently kept the OLD origin
+// while every built canonical moved. Proven blind: a garbage sitemap, a wrong
+// start_url and `Allow: /` each left this gate at 58/58, exit 0. Each check
+// below must FAIL on that planted input.
+check('sitemap, robots and manifest all derive from the configured site + base', () => {
+  const sitemap = read('dist/sitemap.xml');
+  const robots = read('dist/robots.txt');
+  const manifest = JSON.parse(read('dist/manifest.json'));
+
+  // 1. Every <loc> is absolute, on the configured origin, under the base.
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  assert.equal(locs.length, routes.length - 1, 'sitemap lists every page except the 404');
+  for (const loc of locs) {
+    assert.ok(loc.startsWith(`${site}${base}`), `sitemap loc on configured origin+base: ${loc}`);
+  }
+  // 2. The 404 is correctly absent; every other route is present.
+  for (const [file, name] of routes) {
+    if (name === '404') { assert.ok(!locs.some(l => l.endsWith('/404/') || l.endsWith('/404.html')), '404 is not in the sitemap'); continue; }
+    const path = file === 'index.html' ? '' : file.replace(/index\.html$/, '');
+    assert.ok(locs.includes(`${site}${base}${path}`), `sitemap includes ${name}`);
+  }
+  // 3. robots.txt advertises the SAME sitemap the build emits, not a stale host.
+  const sm = robots.match(/^Sitemap:\s*(\S+)\s*$/m);
+  assert.ok(sm, 'robots.txt has a Sitemap line');
+  assert.equal(sm[1], `${site}${base}sitemap.xml`, 'robots Sitemap line matches the generated sitemap URL');
+  // 4. Staging posture is still asserted, and its absence is what launch changes.
+  assert.match(robots, /^User-agent: \*\s*$/m, 'robots has a user-agent group');
+  assert.match(robots, /^Disallow: \/\s*$/m, 'robots still disallows all (staging posture)');
+  // 5. The PWA start_url must be inside its scope, or an installed app opens to a 404.
+  assert.equal(manifest.start_url, base, 'manifest start_url equals the configured base');
+  assert.equal(manifest.scope, base, 'manifest scope equals the configured base (start_url must be inside it)');
+  assert.ok(manifest.start_url.startsWith(manifest.scope), 'start_url is inside scope');
+  // 6. Icons the manifest promises must actually exist.
+  for (const icon of manifest.icons) assert.ok(existsSync(resolve(dist, icon.src)), `manifest icon exists: ${icon.src}`);
+});
+
+check('sitemap and robots are generated, not hand-maintained copies in public/', () => {
+  // The regression this guards: reintroducing a static public/sitemap.xml makes
+  // the built file a verbatim copy again, and the origin drifts on the next move.
+  for (const name of ['sitemap.xml', 'robots.txt', 'manifest.json']) {
+    assert.equal(existsSync(resolve(root, 'public', name)), false, `public/${name} must not exist — it would shadow the generated one`);
+    assert.ok(existsSync(resolve(root, 'src/pages', `${name}.ts`)), `src/pages/${name}.ts generates it`);
+  }
+});
+
+check('staging switches are consistent — a half-cutover cannot ship', () => {
+  // Four switches decide whether this site is indexable. Three are asserted here:
+  // the per-page robots meta, the deployment marker, and robots.txt's Disallow.
+  // (The fourth, CSP form-action 'none', is asserted with the rest of the CSP.)
+  // If a launch flips some and not others, one of these holds — that is the point.
+  for (const [name, html] of pages) {
+    assert.match(html, /name="robots" content="noindex,nofollow"/, `${name}: staging robots meta`);
+    assert.match(html, /name="deployment" content="GitHub Pages staging — not production"/, `${name}: staging deployment marker`);
+  }
+  assert.match(read('dist/robots.txt'), /^Disallow: \/\s*$/m, 'robots.txt still disallows all');
+  assert.match(read('dist/index.html'), /form-action 'none'/, 'CSP still blocks form posts (no backend exists)');
+  // The switches must be driven by named constants, not scattered literals, so a
+  // launch is one edit rather than four. Both names must exist in the layout.
+  const layout = read('src/layouts/Layout.astro');
+  assert.match(layout, /const STAGING = true;/, 'one named staging switch');
+});
+
+check('the homepage is hermetic — no third-party content baked in at build time', () => {
+  // The portability audit proved offline and live builds produced DIFFERENT
+  // index.html hashes because the page fetched androidscroll.com during build.
+  // Pin the absence of that fetch, then pin the snapshot against an INDEPENDENT
+  // expected list. Comparing source titles to built HTML (the earlier shape)
+  // passes a coordinated title+link swap, because both sides move together —
+  // reported by @builder and fixed here by not trusting source as its own oracle.
+  const src = read('src/pages/index.astro');
+  const frontmatter = src.slice(0, src.indexOf('\n---', 4));
+  assert.doesNotMatch(frontmatter, /await\s+fetch\s*\(/, 'no top-level await fetch at build time');
+  assert.doesNotMatch(frontmatter, /AbortSignal\.timeout/, 'the build-time network timeout is gone with the fetch');
+  const html = read('dist/index.html');
+
+  // Independent oracle: what the audit observed the homepage shipping on
+  // 2026-12-02. If the snapshot is edited, this list must be edited with it —
+  // deliberately, in a second place, which is the point.
+  const expected = [
+    ['Best Android Apps and Gear for Content Creators', 'https://androidscroll.com/best-android-apps-for-creators/'],
+    ['Best Android Phones for Kids', 'https://androidscroll.com/best-android-phones-for-kids/'],
+    ['Best Android Phones for Seniors', 'https://androidscroll.com/best-android-phones-for-seniors/'],
+  ];
+  for (const [title, link] of expected) {
+    assert.ok(html.includes(title), `snapshot card title ships: ${title}`);
+    assert.ok(html.includes(link), `snapshot card links to the verified permalink: ${link}`);
+  }
+  // Every server-rendered android card must be one of the three expected, so an
+  // added or swapped card is caught even if the titles above are all present.
+  // Cards are `<a …class="post-card"…>…</a>`, so slice the grid container and
+  // split on the anchor open tag rather than regexing a greedy inner block.
+  const gridStart = html.indexOf('id="android-grid"');
+  const grid = html.slice(gridStart, html.indexOf('</section>', gridStart));
+  const androidCards = grid.split('<a ').slice(1).map(s => s.slice(0, s.indexOf('</a>')));
+  assert.equal(androidCards.length, 3, 'exactly three server-rendered android cards');
+  for (const card of androidCards) {
+    assert.ok(expected.some(([t, l]) => card.includes(t) && card.includes(l)), 'each card is an expected title+link pair, not a half-swapped one');
+  }
+  assert.ok(html.includes('androidscroll.com/rss.xml'), 'the runtime island still names the feed');
 });
 
 console.log(`${checks}/${checks} static multipage checks passed across ${routes.length} pages. Not a browser or visual test.`);

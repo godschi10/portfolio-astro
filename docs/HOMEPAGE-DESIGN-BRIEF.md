@@ -9,11 +9,11 @@
 Current task instructions govern authorization. The supplied main-portfolio brand/spec governs identity; external references inform craft, not requirements. The existing digest records prior observations, not freshly verified user approval. AndroidScroll remains a separate identity; it can be a portfolio project, not the source of the portfolio's branding.
 
 Exact local citation keys (line numbers refer to the inspected files, not rendered pages):
-- **MP**: `/home/ubuntu/.hermes/cache/documents/doc_6e871ac65d57_gwillchijioke-master-plan-1.md` (10,102 lines).
-- **LG**: `/home/ubuntu/.hermes/cache/documents/doc_9c3b672cdee2_gwillchijioke-main-logo-1.html` (348 lines).
-- **BI**: `/home/ubuntu/portfolio-astro/docs/BRAND-INTAKE.md` (121 lines).
-- **RD**: `/home/ubuntu/portfolio-astro/docs/REFERENCE-DIGEST.md` (33 lines).
-- **IX**: `/home/ubuntu/portfolio-astro/src/pages/index.astro` (511 lines at inspection).
+- **MP**: the build box's `.hermes/cache/documents/doc_6e871ac65d57_gwillchijioke-master-plan-1.md` (10,102 lines).
+- **LG**: the build box's `.hermes/cache/documents/doc_9c3b672cdee2_gwillchijioke-main-logo-1.html` (348 lines).
+- **BI**: `docs/BRAND-INTAKE.md` (121 lines).
+- **RD**: `docs/REFERENCE-DIGEST.md` (33 lines).
+- **IX**: `src/pages/index.astro` (511 lines at inspection).
 
 MP is dated 2025 (MP 1–4), includes two sites, and appends substantial design material AFTER its apparent ending and 50-section TOC (MP 5925–5975). Therefore the first homepage section is not the whole specification. Later additions are captured below; incompatible versions are exposed rather than silently normalized. BI is explicitly partial (BI 108–117); this brief extends it, not retroactively changes what its author read.
 

@@ -2,7 +2,7 @@
 
 - **Date:** 2026-09-17 (UTC)
 - **Scope:** verification only — **no edits, no rebuild, no git ops, no publishing** performed.
-- **Built artifact:** `/home/ubuntu/portfolio-astro/dist/` (served read-only over local HTTP).
+- **Built artifact:** the build box's `portfolio-astro/dist/` (served read-only over local HTTP).
 - **URL:** `http://127.0.0.1:8766/portfolio-astro/` (Python `http.server`, bound `127.0.0.1` only; path-prefix shim so the built absolute asset path `/portfolio-astro/_astro/index.BWPfb2G3.css` resolves)
 - **Viewport:** 1440 × 1000 px via CDP `Emulation.setDeviceMetricsOverride` (width=1440, height=1000, deviceScaleFactor=1, mobile=false)
 - **Browser engine:** Obscura headless CDP server on `127.0.0.1:9222` (`obscura serve`, ~30MB RAM), driven by browser-harness (`BU_CDP_URL=http://127.0.0.1:9222`). **No Chromium installed or launched.** No services or memory guards changed; no remote/staging URL used as evidence.
@@ -37,14 +37,14 @@
 
 ## Screenshot (real capture, not fabricated)
 
-- **Path:** `/home/ubuntu/portfolio-astro/docs/desktop-1440-obscura.png`
+- **Path:** `docs/desktop-1440-obscura.png`
 - Verified on disk: `PNG image data, 1440 x 1000, 8-bit/color RGBA`, 180,726 bytes (captured via CDP `Page.captureScreenshot` through browser-harness `capture_screenshot()`).
 
 ## Reproduce / cleanup
 
 ```bash
 bash ~/.hermes/scripts/obscura-serve.sh                 # Obscura CDP on 127.0.0.1:9222
-python3 -m http.server 8766 --bind 127.0.0.1 --directory /home/ubuntu/portfolio-astro/dist   # see note*
+python3 -m http.server 8766 --bind 127.0.0.1 --directory dist   # see note*
 BU_CDP_URL=http://127.0.0.1:9222 browser-harness        # drive CDP
 pkill -f "obscura serve --port 9222"                    # stop browser
 ```

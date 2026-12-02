@@ -1,4 +1,0 @@
-User-agent: *
-Disallow: /
-
-Sitemap: https://godschi10.github.io/portfolio-astro/sitemap.xml

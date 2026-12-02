@@ -23,6 +23,3 @@ id_ed25519*
 .netrc
 *.jks
 *.keystore
-
-REPORT.md
-STAGING-REPORT.md

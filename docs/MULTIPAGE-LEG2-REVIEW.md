@@ -8,7 +8,7 @@ Reviewer: @qa-inspector. Date: 2026-09-17 UTC.
 
 ## Observed execution
 
-Executed independently in `/home/ubuntu/portfolio-astro`:
+Executed independently in this repository on the build box:
 
 - `NODE_OPTIONS=--max-old-space-size=384 npm run build` — exit 0; Astro generated six pages in 7.53 seconds (17:20:55 UTC).
 - `node scripts/check-multipage.mjs` — exit 0; **25/25 static multipage checks passed across 6 pages**.
@@ -33,7 +33,7 @@ This is a source-derived semantic/interaction inconsistency, **not a claimed WCA
 
 ## Master-plan cross-check
 
-Source plan: `/home/ubuntu/.hermes/cache/documents/doc_6e871ac65d57_gwillchijioke-master-plan-1.md`.
+Source plan: the build box's `.hermes/cache/documents/doc_6e871ac65d57_gwillchijioke-master-plan-1.md`.
 
 | Area | Source evidence | Review |
 |---|---|---|

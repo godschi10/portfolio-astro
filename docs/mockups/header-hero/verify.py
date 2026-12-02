@@ -1,5 +1,16 @@
-# Run with BU_CDP_URL=http://127.0.0.1:9222 BH_RECORD=0 browser-harness < verify.py
-# Assumes this mockup is the current tab. No browser/service creation.
+# HISTORICAL EVIDENCE — NOT A BUILD STEP. Nothing in the build reads this file.
+#
+# To run it you need, on the build box:
+#   * BU_CDP_URL pointing at a browser-harness CDP endpoint on a FREE port.
+#     Use :9222 or :9333 ONLY if nothing else holds them — on a shared box those
+#     two ports collide with other sessions. Pick a free port instead.
+#   * a browser-harness binary (BH_RECORD=0 browser-harness < verify.py).
+#   * the mockup's own index.html served/open as the current tab.
+#
+# The /home/ubuntu paths below are the original author's box; adjust them or pass
+# them as arguments. This script creates no browser or service of its own.
+#
+# Run with BU_CDP_URL=http://127.0.0.1:<free-port> BH_RECORD=0 browser-harness < verify.py
 import json,base64,pathlib,time
 out=pathlib.Path('/home/ubuntu/portfolio-astro/docs/mockups/header-hero')
 rows=[]

@@ -9,7 +9,7 @@
 - Live: `https://godschi10.github.io/portfolio-astro/work/` (confirmed placeholder state)
 - DNS/HTTP probes 2026-09-18: `finance.gwillchijioke.com` = **NXDOMAIN** (unreachable); `gwillchijioke.com` = NXDOMAIN publicly (theme CHANGELOG confirms: live verification is on-box `/etc/hosts` truth only)
 - Repo: `src/pages/*.astro` (all 8 routes *(superseded — 11 as of v0.14.32)*), `src/layouts/Layout.astro`, `src/styles/interior.css`, `astro.config.mjs`, `docs/BRAND-INTAKE.md`, `docs/SITE-ARCHITECTURE.md`, `docs/DESIGN-LANGUAGE.md`
-- Theme truth: `/home/ubuntu/gwillchijioke-theme/` — `style.css` (tokens, v1.9.17), `case-study.php` (§§1–8), `page-work.php`, `inc/helpers.php` (`gwill_work_items_defaults`), `README.md`/`CHANGELOG.md`
+- Theme truth: the build box's `gwillchijioke-theme/` checkout — `style.css` (tokens, v1.9.17), `case-study.php` (§§1–8), `page-work.php`, `inc/helpers.php` (`gwill_work_items_defaults`), `README.md`/`CHANGELOG.md`
 
 **Honesty rule (binding on builder):** only the facts below may ship as claims. Anything marked **TBD** needs King's word first. In particular: theme fallback copy claiming *"200-post blog / 180k+ annual organic visitors / 100 PSI mobile"* for AndroidScroll is **contradicted by the live site** (16 guides; 200 is the stated Dec-2026 goal) — do NOT use it.
 
@@ -17,7 +17,7 @@
 
 ## Project 1 — This portfolio site (gwillchijioke.com)
 
-**What it is:** King's own portfolio — custom standalone WordPress theme (source of truth in `/home/ubuntu/gwillchijioke-theme/`) plus its static Astro port (this repo, staging on GitHub Pages). A design-system + performance + SEO showcase: the site sells the craft it is built with.
+**What it is:** King's own portfolio — custom standalone WordPress theme (source of truth in the build box's `gwillchijioke-theme/` checkout) plus its static Astro port (this repo, staging on GitHub Pages). A design-system + performance + SEO showcase: the site sells the craft it is built with.
 
 ### Verifiable facts
 1. **WP theme v1.9.17, zero dependencies on parents/builders.** Standalone theme, no parent; `Requires WP 6.1 / PHP 7.4 / plugin: advanced-custom-fields`. Audit trail in-repo: "Exhaustive Perfectionist capstone — 15/15 PASS", WCAG 2.2 AA pass, SEO + Cloudflare-cache + perf audits all closed in-cycle (`docs/` in theme).

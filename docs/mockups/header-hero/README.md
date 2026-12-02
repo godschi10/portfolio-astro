@@ -52,12 +52,12 @@ Used the brief's completed reference research: 35mm's display-to-technical-text 
 
 `verify.py` runs inside the installed **browser-harness**, not plain Python. Its `cdp`, `js`, `goto_url` and `wait_for_load` are injected harness helpers; editor undefined-name warnings are expected outside that runtime.
 
-The already-running process was `/home/ubuntu/bin/obscura serve --port 9222 --allow-private-network`. Its CDP version string says Chrome/145, but the observed OS process was Obscura, not Chromium. No browser/service started or restarted, no local web server, no build, no git, no source/public/dist edits, no deployment or DNS/WordPress operations.
+The already-running process was `~/bin/obscura serve --port 9222 --allow-private-network`. Its CDP version string says Chrome/145, but the observed OS process was Obscura, not Chromium. No browser/service started or restarted, no local web server, no build, no git, no source/public/dist edits, no deployment or DNS/WordPress operations.
 
 Command used:
 
 ```
-BU_CDP_URL=http://127.0.0.1:9222 BH_RECORD=0 browser-harness < /home/ubuntu/portfolio-astro/docs/mockups/header-hero/verify.py
+BU_CDP_URL=http://127.0.0.1:9222 BH_RECORD=0 browser-harness < docs/mockups/header-hero/verify.py
 ```
 
 Final run exited 0. `measurements.json` contains the raw per-viewport evidence:
