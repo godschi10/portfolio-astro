@@ -719,7 +719,11 @@ check('sitemap, robots and manifest all derive from the configured site + base',
   // made every noindex unreadable to Googlebot. A sitemap listing ten URLs
   // under those pages was the site contradicting itself. These assertions pin
   // the CORRECTED posture, and each must fail if the old shape returns.
-  const stagingSitemap = sitemap.includes('Not generated while the site is in staging posture');
+  // Staging is detected from the SOURCE SWITCH, not inferred from the output.
+  // Inferring it from "zero <loc> entries" was a trap: a single planted URL made
+  // the sitemap look like production and the check validated the wrong branch.
+  // The switch is the ground truth, so it is read directly.
+  const stagingSitemap = /const STAGING = true;/.test(read('src/pages/sitemap.xml.ts'));
   if (stagingSitemap) {
     // No <loc> may leak a staging URL to a crawler while noindex is on.
     assert.equal((sitemap.match(/<loc>/g) || []).length, 0, 'staging sitemap advertises zero URLs');

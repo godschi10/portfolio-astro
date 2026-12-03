@@ -11,8 +11,8 @@ const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 //   3. src/pages/robots.txt.ts STAGING → emits `Allow: /` while staging (NOT
 //      `Disallow: /` — see the correction note there: a crawl block hides the
 //      noindex from Googlebot, which is the opposite of what staging wants);
-//   4. src/pages/sitemap.xml.ts STAGING → returns 404 while staging, so no
-//      sitemap invites crawlers to index the noindex'd pages;
+//   4. src/pages/sitemap.xml.ts STAGING → emits an EMPTY sitemap while staging,
+//      so it advertises no URL for crawlers to index;
 //   5. the CSP `form-action 'none'` in the meta policy below (SEPARATE — it must
 //      be widened deliberately on the day a contact-form backend exists).
 // scripts/check-multipage.mjs asserts all of them, so a partial flip fails.
