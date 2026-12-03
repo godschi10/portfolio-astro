@@ -845,4 +845,30 @@ check('architecture: one Portrait, honest sizes, explicit modules, one token she
   assert.match(cfg, /format:\s*['"]directory['"]/, 'build.format is explicit');
 });
 
+check('edge: the RSS island bounds its scan, and result stats name their source', () => {
+  // 2026-12-02 edge audit. Two findings whose fixes are invisible otherwise.
+
+  // The island fetched a ~175-item feed and extracted every item to display 3.
+  // It now scans at most the first ten, which is where the newest three must be
+  // (the feed publishes newest-first). Assert the bound exists AND is a bound —
+  // a regression to `items.length` restores the waste silently.
+  const src = read('src/pages/index.astro');
+  assert.match(src, /var lim=Math\.min\(items\.length,10\)/, 'island bounds its item scan');
+  assert.match(src, /for\(var i=0;i<lim;i\+\+\)/, 'the loop uses the bound, not items.length');
+  assert.doesNotMatch(src, /for\(var i=0;i<items\.length;i\+\+\)/, 'the unbounded scan is gone');
+  assert.ok(read('dist/index.html').includes('Math.min(items.length,10)'), 'bound survives into the build');
+
+  // The portfolio results grid carries four numbers measured on the WORDPRESS
+  // theme. The page must say so. The audit initially misread them as claims about
+  // this Astro build; the correct fix is provenance, not deletion — the numbers
+  // are true and code-proven (docs/CASE-STUDY-BRIEFS.md:25).
+  const portfolio = read('dist/work/portfolio/index.html');
+  assert.match(portfolio, /class="case-result-note"/, 'the result grid carries a provenance note');
+  assert.match(portfolio, /Measured on the WordPress theme, not this Astro port/, 'the note names the measured build');
+  // The numbers themselves must stay — deleting them would discard real evidence.
+  for (const n of ['5', '6.9', '−71', '16']) {
+    assert.ok(portfolio.includes(`>${n}<span>`), `measured stat still renders: ${n}`);
+  }
+});
+
 console.log(`${checks}/${checks} static multipage checks passed across ${routes.length} pages. Not a browser or visual test.`);

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.36 — 2026-12-02
+
+Acts on the Cloudflare edge audit (`work/reports/2026-12-02-cloudflare-edge-audit.md`). That audit's central finding was an absence: **there is no Cloudflare surface** — no `wrangler.toml`, no `functions/`, no `_headers`, no KV/D1/R2 — so four of its findings are host limitations that no repository change can fix. This entry fixes the two that were code, and corrects an error in the audit itself.
+
+- **An audit finding was WRONG, and it is corrected rather than quietly dropped.** The audit described *"6.9× Brotli compression"* as a claim the live deployment fails to honour. It does not: `docs/CASE-STUDY-BRIEFS.md:25` attributes all four portfolio stats — 5 ms TTFB, 6.9× Brotli, −71% image weight, 16 KB autoload — to the **WordPress theme**, "theme CHANGELOG, code-proven". They were never claims about this Astro build. The numbers are true and stay.
+- **The real gap was provenance, and it is now stated.** The portfolio results grid rendered those four numbers without saying which build they measure, so a reader on the static Astro site reasonably read them as claims about the page in front of them. `src/data/work.ts` now carries a `resultNote`: *"Measured on the WordPress theme, not this Astro port — which is why the stats describe an origin behind nginx and a CDN, not the static build you are reading."*
+- **The RSS island stopped parsing the whole feed.** It fetched a ~175-item feed and extracted every item to render 3 cards. It now bounds the scan to the first ten (`var lim=Math.min(items.length,10)`) — identical in result, because the feed publishes newest-first and the ten newest share one `pubDate`, and roughly 94% less extraction work per visit. The CSP hash was recomputed for the edit; the gate caught the stale hash before the build shipped.
+- **Four findings are NOT fixed, and that is a host limitation proved, not assumed.** Immutable caching for 324 KB of fonts/icons/images, four security headers, Brotli, and the wildcard CORS header all require response headers — and GitHub Pages has no header configuration surface. A `_headers` file is a Cloudflare/Netlify convention that GitHub ignores; writing one would look like a fix and change nothing. After this release the live origin still serves `cache-control: max-age=600` with gzip, exactly as before, because nothing in the repository can alter it. Those four close on migration to Cloudflare Pages, where one file addresses all of them.
+- **Gate 63 → 64**, one new check covering both fixes. Both assertions were proven to fail on planted regressions: an unbounded item scan, and a removed provenance note.
+
 ## 0.14.35 — 2026-12-02
 
 Closes the architecture & islands audit (`work/reports/2026-12-02-architecture-islands-audit.md`), with one finding deliberately **not** shipped and the reason recorded below. The audit's headline was that the client-JS architecture is already right: **zero `client:*` directives, zero framework dependencies, zero external JS bundles, 28,618 bytes of inline script across all 11 pages.** The findings were about duplication, not performance.

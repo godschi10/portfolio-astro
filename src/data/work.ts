@@ -42,6 +42,13 @@ export const studies: WorkStudy[] = [
       { number: '\u221271', suffix: '%', label: 'Image weight, WebP variants' },
       { number: '16', suffix: 'KB', label: 'Database autoload' },
     ],
+    // Provenance: all four are measured on the WORDPRESS theme (per
+    // docs/CASE-STUDY-BRIEFS.md:25, "theme CHANGELOG, code-proven"), not on this
+    // Astro port. Without this line the grid reads as a claim about the page you
+    // are on. Recorded after the 2026-12-02 edge audit measured the live host
+    // serving gzip rather than Brotli \u2014 the numbers are true of the theme, and
+    // saying so is what makes them honest here.
+    resultNote: 'Measured on the WordPress theme, not this Astro port \u2014 which is why the stats describe an origin behind nginx and a CDN, not the static build you are reading.',
     stack: ['WordPress', 'PHP', 'Astro', 'Cloudflare', 'Redis', 'OPcache'],
   },
   {
