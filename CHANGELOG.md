@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.37 — 2026-12-03
+
+**Staging posture was backwards, and is corrected.** Asked to make sure the site is not indexed, I checked what was actually served rather than what the README claimed — and found the site relying on a control that cannot work.
+
+- **`robots.txt` said `Disallow: /`, which HID the `noindex` from Googlebot.** A `Disallow` is a *crawl* block: it stops the crawler fetching the page, so it never reads the `<meta name="robots" content="noindex">` that is supposed to suppress the result. Worse, a blocked URL discovered by a link can still be **indexed** — shown in results with no snippet. The staging setup was therefore not guaranteeing "not indexed"; it was guaranteeing "not crawled", which is not the same thing and can produce the exact outcome it intended to prevent. `robots.txt` now emits `Allow: /`, so the `noindex` on all 11 pages is actually obeyed.
+- **The sitemap was inviting crawlers to index ten pages that all said noindex.** While staging, `sitemap.xml` now returns a 404 body and lists zero URLs. The site no longer contradicts itself.
+- **A URL leak outside the repository, found and closed.** The public GitHub repo's `homepage` field was set to `https://godschi10.github.io/portfolio-astro/` — a machine-readable pointer to a site that is meant to be invisible, on a public repo whose own page is indexable. It is now empty. *(This is a GitHub setting, not a repo file; it is recorded here because it was part of the same fix and nothing else would remember it.)*
+- **The launch is now five carriers, not four**, all gate-asserted: the `STAGING` constant in `Layout.astro` (noindex + deployment meta), the new one in `robots.txt.ts` (Allow vs Disallow), the new one in `sitemap.xml.ts` (404 vs sitemap), and the CSP `form-action`. Flipping some and not others fails the gate.
+- **Gate unchanged at 64**, but three assertions were rewritten to pin the corrected posture rather than the old one, and proven: reverting robots to `Disallow: /` fails; re-adding a `Sitemap:` line in staging fails; dropping `noindex` from the layout fails.
+
+**What this does not do, stated plainly:** it cannot *de-index* anything already in Google's index. There was no evidence of an indexed listing in the probes run (two search queries returned nothing, though Google 302s scripted queries so that is inconclusive). Definitive verification needs the site owner's Search Console — see the handover note.
+
 ## 0.14.36 — 2026-12-02
 
 Acts on the Cloudflare edge audit (`work/reports/2026-12-02-cloudflare-edge-audit.md`). That audit's central finding was an absence: **there is no Cloudflare surface** — no `wrangler.toml`, no `functions/`, no `_headers`, no KV/D1/R2 — so four of its findings are host limitations that no repository change can fix. This entry fixes the two that were code, and corrects an error in the audit itself.

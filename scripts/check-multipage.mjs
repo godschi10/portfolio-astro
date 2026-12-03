@@ -713,30 +713,46 @@ check('sitemap, robots and manifest all derive from the configured site + base',
   const robots = read('dist/robots.txt');
   const manifest = JSON.parse(read('dist/manifest.json'));
 
-  // 1. Every <loc> is absolute, on the configured origin, under the base.
-  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-  assert.equal(locs.length, routes.length - 1, 'sitemap lists every page except the 404');
-  for (const loc of locs) {
-    assert.ok(loc.startsWith(`${site}${base}`), `sitemap loc on configured origin+base: ${loc}`);
+  // STAGING (2026-12-03). While the site is in staging posture the sitemap
+  // endpoint returns a 404 body and robots.txt ALLOWS crawling — because a
+  // `noindex` meta is only obeyed if the page is fetched, and `Disallow: /`
+  // made every noindex unreadable to Googlebot. A sitemap listing ten URLs
+  // under those pages was the site contradicting itself. These assertions pin
+  // the CORRECTED posture, and each must fail if the old shape returns.
+  const stagingSitemap = sitemap.includes('Not generated while the site is in staging posture');
+  if (stagingSitemap) {
+    // No <loc> may leak a staging URL to a crawler while noindex is on.
+    assert.equal((sitemap.match(/<loc>/g) || []).length, 0, 'staging sitemap advertises zero URLs');
+    assert.match(robots, /^Allow: \/\s*$/m, 'robots allows crawling so noindex can be read');
+    assert.doesNotMatch(robots, /^Disallow: \/\s*$/m, 'robots does NOT block crawling (a block hides every noindex)');
+    assert.doesNotMatch(robots, /^Sitemap:/m, 'robots does not advertise a sitemap in staging');
+  } else {
+    // Production shape: every loc absolute on the configured origin+base.
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+    assert.equal(locs.length, routes.length - 1, 'sitemap lists every page except the 404');
+    for (const loc of locs) {
+      assert.ok(loc.startsWith(`${site}${base}`), `sitemap loc on configured origin+base: ${loc}`);
+    }
+    for (const [file, name] of routes) {
+      if (name === '404') { assert.ok(!locs.some(l => l.endsWith('/404/') || l.endsWith('/404.html')), '404 is not in the sitemap'); continue; }
+      const path = file === 'index.html' ? '' : file.replace(/index\.html$/, '');
+      assert.ok(locs.includes(`${site}${base}${path}`), `sitemap includes ${name}`);
+    }
+    const sm = robots.match(/^Sitemap:\s*(\S+)\s*$/m);
+    assert.ok(sm, 'robots.txt has a Sitemap line');
+    assert.equal(sm[1], `${site}${base}sitemap.xml`, 'robots Sitemap line matches the generated sitemap URL');
   }
-  // 2. The 404 is correctly absent; every other route is present.
-  for (const [file, name] of routes) {
-    if (name === '404') { assert.ok(!locs.some(l => l.endsWith('/404/') || l.endsWith('/404.html')), '404 is not in the sitemap'); continue; }
-    const path = file === 'index.html' ? '' : file.replace(/index\.html$/, '');
-    assert.ok(locs.includes(`${site}${base}${path}`), `sitemap includes ${name}`);
+  // Every page must still say noindex while STAGING — the one control that
+  // actually works now that crawling is permitted.
+  for (const [name, html] of pages) {
+    assert.match(html, /name="robots" content="noindex,nofollow"/, `${name}: noindex present`);
   }
-  // 3. robots.txt advertises the SAME sitemap the build emits, not a stale host.
-  const sm = robots.match(/^Sitemap:\s*(\S+)\s*$/m);
-  assert.ok(sm, 'robots.txt has a Sitemap line');
-  assert.equal(sm[1], `${site}${base}sitemap.xml`, 'robots Sitemap line matches the generated sitemap URL');
-  // 4. Staging posture is still asserted, and its absence is what launch changes.
   assert.match(robots, /^User-agent: \*\s*$/m, 'robots has a user-agent group');
-  assert.match(robots, /^Disallow: \/\s*$/m, 'robots still disallows all (staging posture)');
-  // 5. The PWA start_url must be inside its scope, or an installed app opens to a 404.
+  // The PWA start_url must be inside its scope, or an installed app opens to a 404.
   assert.equal(manifest.start_url, base, 'manifest start_url equals the configured base');
   assert.equal(manifest.scope, base, 'manifest scope equals the configured base (start_url must be inside it)');
   assert.ok(manifest.start_url.startsWith(manifest.scope), 'start_url is inside scope');
-  // 6. Icons the manifest promises must actually exist.
+  // Icons the manifest promises must actually exist.
   for (const icon of manifest.icons) assert.ok(existsSync(resolve(dist, icon.src)), `manifest icon exists: ${icon.src}`);
 });
 
@@ -750,20 +766,28 @@ check('sitemap and robots are generated, not hand-maintained copies in public/',
 });
 
 check('staging switches are consistent — a half-cutover cannot ship', () => {
-  // Four switches decide whether this site is indexable. Three are asserted here:
-  // the per-page robots meta, the deployment marker, and robots.txt's Disallow.
-  // (The fourth, CSP form-action 'none', is asserted with the rest of the CSP.)
-  // If a launch flips some and not others, one of these holds — that is the point.
+  // The switches that decide whether this site is indexable, asserted together
+  // so a partial flip fails instead of shipping half-indexable.
+  //
+  // CORRECTED 2026-12-03: robots.txt must now ALLOW crawling. `Disallow: /` is a
+  // crawl block, and it stops a crawler from fetching the page — which means it
+  // never reads the `noindex` meta that is supposed to suppress the result. A
+  // blocked URL found by a link can still be indexed, shown without a snippet.
+  // The working control is noindex *with* crawling allowed, so that is what is
+  // pinned here. Flipping noindex off while robots still blocked (or the reverse)
+  // fails this check.
   for (const [name, html] of pages) {
     assert.match(html, /name="robots" content="noindex,nofollow"/, `${name}: staging robots meta`);
     assert.match(html, /name="deployment" content="GitHub Pages staging — not production"/, `${name}: staging deployment marker`);
   }
-  assert.match(read('dist/robots.txt'), /^Disallow: \/\s*$/m, 'robots.txt still disallows all');
+  assert.match(read('dist/robots.txt'), /^Allow: \/\s*$/m, 'robots.txt allows crawling so noindex is obeyed');
+  assert.doesNotMatch(read('dist/robots.txt'), /^Disallow: \/\s*$/m, 'robots.txt does not block crawling');
   assert.match(read('dist/index.html'), /form-action 'none'/, 'CSP still blocks form posts (no backend exists)');
   // The switches must be driven by named constants, not scattered literals, so a
-  // launch is one edit rather than four. Both names must exist in the layout.
-  const layout = read('src/layouts/Layout.astro');
-  assert.match(layout, /const STAGING = true;/, 'one named staging switch');
+  // launch is one edit rather than several. Each carrier must be present.
+  assert.match(read('src/layouts/Layout.astro'), /const STAGING = true;/, 'one named staging switch in Layout');
+  assert.match(read('src/pages/robots.txt.ts'), /const STAGING = true;/, 'robots.txt.ts carries the switch');
+  assert.match(read('src/pages/sitemap.xml.ts'), /const STAGING = true;/, 'sitemap.xml.ts carries the switch');
 });
 
 check('the homepage is hermetic — no third-party content baked in at build time', () => {

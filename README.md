@@ -4,9 +4,9 @@ Personal portfolio site for Gwill Chijioke, built with Astro.
 
 ## Status
 
-**v0.14.36 — staging build.** 11 pages sharing one Layout; **64/64** static checks; deployed to GitHub Pages at https://godschi10.github.io/portfolio-astro/.
+**v0.14.37 — staging build.** 11 pages sharing one Layout; **64/64** static checks; deployed to GitHub Pages at https://godschi10.github.io/portfolio-astro/.
 
-The site is deliberately in **staging posture**: every page carries `noindex,nofollow` and `robots.txt` is `Disallow: /`. It cannot be indexed or rank until that is lifted — a launch decision, not an oversight.
+The site is deliberately in **staging posture**: every page carries `noindex,nofollow`, `robots.txt` **allows** crawling so that `noindex` can actually be read (a `Disallow: /` block hides it from Googlebot), and the sitemap endpoint returns 404 so no URL is advertised for indexing. It cannot rank until that is lifted — a launch decision, not an oversight.
 
 ## Deploy
 

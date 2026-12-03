@@ -4,16 +4,18 @@
 interface Props { title: string; description: string; noCanonical?: boolean; }
 const { title, description, noCanonical = false } = Astro.props;
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
-// THE LAUNCH SWITCH. Staging posture is FOUR independent switches; this one
-// drives the first two. Flipping only this constant is a HALF cutover and is not
-// a launch — all four move together:
-//   1. this STAGING constant → the per-page <meta name="robots"> below;
+// THE LAUNCH SWITCH. Staging posture is now FIVE carriers, all driven by the
+// same intent; a launch flips them together or the site ships half-indexable:
+//   1. this STAGING constant → the per-page <meta name="robots"> below (noindex);
 //   2. this STAGING constant → the <meta name="deployment"> marker below;
-//   3. src/pages/robots.txt.ts `Disallow: /` (SEPARATE — generated there, not here);
-//   4. the CSP `form-action 'none'` in the meta policy below (SEPARATE — it must
+//   3. src/pages/robots.txt.ts STAGING → emits `Allow: /` while staging (NOT
+//      `Disallow: /` — see the correction note there: a crawl block hides the
+//      noindex from Googlebot, which is the opposite of what staging wants);
+//   4. src/pages/sitemap.xml.ts STAGING → returns 404 while staging, so no
+//      sitemap invites crawlers to index the noindex'd pages;
+//   5. the CSP `form-action 'none'` in the meta policy below (SEPARATE — it must
 //      be widened deliberately on the day a contact-form backend exists).
-// scripts/check-multipage.mjs asserts all four are in staging posture, so a
-// partial flip fails the gate instead of shipping half-indexable.
+// scripts/check-multipage.mjs asserts all of them, so a partial flip fails.
 const STAGING = true;
 // Staging-safe SEO (theme spec: gwillchijioke-theme inc/head.php + inc/seo.php).
 // Staging keeps the Pages origin + /portfolio-astro base everywhere — the
