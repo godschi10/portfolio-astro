@@ -187,7 +187,13 @@ check('no draft warning boxes site-wide; service scope intact', () => {
   const services = part(pages.get('services'), 'main');
   for (const name of ['Web Development', 'Web Design', 'SEO', 'Tech Consulting']) assert.ok(services.includes(name));
   assert.equal((services.match(/<details\b/g) || []).length, 4);
-  assert.equal((services.match(/Get a Quote/g) || []).length, 4);
+  // The label is now the unified "Get a quote" (2026-12-04 design audit, F2:
+  // seven labels for one destination). The old count of 4 was only counting
+  // the literal "Get a Quote" — the other spellings ("Get Started", "Get in
+  // Touch") hid three more quote CTAs and one price-row CTA. Unifying the
+  // label made the true intent visible: 4 service rows + 3 packages + 1
+  // from-₦850,000 row = 8.
+  assert.equal((services.match(/Get a quote/g) || []).length, 8);
   assert.match(text(services), /Not sure which package fits\?/);
   assert.match(text(services), /Start a project/);
 });
@@ -926,6 +932,60 @@ check('data: the copyright year is derived, and the live claims say when they we
   assert.match(index, /observed 20\d\d-\d\d-\d\d/, 'the RSS snapshot carries the date it was observed');
   // F3's decision must stay recorded, so nobody silently converts it or forgets why it lags.
   assert.match(index, /ACCEPTED STALENESS/, 'the build-time years value records its accepted staleness');
+});
+
+check('design system: one token per meaning, one label per intent', () => {
+  // 2026-12-04 design consistency audit. Four findings, each one a place where
+  // the same meaning could be spelled two ways.
+
+  const layout = read('src/layouts/Layout.astro');
+  const globalRoot = layout.match(/:root\{([^}]*)\}/)?.[1] ?? '';
+
+  // F1 — the same token name must resolve to one value site-wide. `--text-dim`
+  // was #6e6e6e on the homepage and var(--muted) elsewhere; the homepage was the
+  // outlier and is now on the global token.
+  assert.match(globalRoot, /--text-dim:#3a3a3a|--muted:#55534f/, 'global root carries the text tokens');
+  assert.doesNotMatch(globalRoot, /#6e6e6e/, 'the divergent #6e6e6e is gone from the global root');
+  const tokens = read('src/styles/tokens-page.css');
+  assert.doesNotMatch(tokens, /#6e6e6e/, 'no page block re-introduces the divergent --text-dim');
+  // And every page that declares it must point at the same global value.
+  for (const f of ['src/styles/legal.css', 'src/components/CaseStudy.astro', 'src/pages/work.astro',
+                   'src/styles/tokens-page.css', 'src/pages/about.astro', 'src/pages/contact.astro']) {
+    const s = read(f);
+    for (const m of s.matchAll(/--text-dim:([^;}]+)/g)) {
+      assert.equal(m[1].trim(), 'var(--muted)', `${f}: --text-dim resolves to the global --muted`);
+    }
+  }
+  // F1/F3 — the shared scale lives in ONE place.
+  for (const t of ['--radius-md', '--radius-lg', '--radius-full', '--t-slow', '--space-1', '--space-8', '--shadow-md', '--shadow-lg']) {
+    assert.ok(globalRoot.includes(t), `${t} is defined globally`);
+  }
+  // No page block may re-declare what is now global (the F3 defect).
+  for (const f of ['src/styles/legal.css', 'src/components/CaseStudy.astro', 'src/pages/work.astro',
+                   'src/styles/tokens-page.css', 'src/pages/about.astro', 'src/pages/contact.astro']) {
+    const s = read(f);
+    for (const t of ['--radius-md', '--radius-lg', '--radius-full', '--t-slow', '--space-1', '--space-8', '--shadow-md', '--shadow-lg']) {
+      assert.doesNotMatch(s, new RegExp(t + ':'), `${f}: ${t} is not re-declared locally`);
+    }
+  }
+  // F4 — the code-panel palette is named, not raw hex at the point of use.
+  const index = read('src/pages/index.astro');
+  for (const t of ['--code-bg', '--code-bar-bg', '--code-border', '--code-rule', '--code-comment', '--code-syntax', '--code-accent', '--code-muted']) {
+    assert.ok(index.includes(`${t}:`), `code palette token ${t} is declared`);
+  }
+  assert.doesNotMatch(index, /\.code-bar\{[^}]*background:#/, 'the code bar does not use a raw hex');
+  assert.doesNotMatch(index, /\.comment\{color:#/, 'the comment does not use a raw hex');
+
+  // F2 — one label per intent. "Get a Quote", "Get Started" and "Get in Touch"
+  // all meant the same act and now share one label.
+  for (const dead of ['Get a Quote', 'Get Started', 'Get in Touch', 'Contact Gwill']) {
+    assert.doesNotMatch(read('src/layouts/Layout.astro') + read('src/pages/index.astro') + read('src/pages/services.astro'), new RegExp(dead), `retired label is gone: ${dead}`);
+  }
+  assert.ok(read('src/pages/services.astro').includes('Get a quote'), 'the unified quote label exists');
+
+  // The 23px footer links — a real WCAG 2.2 target-size failure that only a
+  // rendered browser could find (23px against a 24px minimum).
+  assert.match(layout, /\.footer-legal a\{[^}]*min-height:24px/, 'footer legal links meet the 24px target minimum');
 });
 
 console.log(`${checks}/${checks} static multipage checks passed across ${routes.length} pages. Not a browser or visual test.`);

@@ -4,7 +4,7 @@ Personal portfolio site for Gwill Chijioke, built with Astro.
 
 ## Status
 
-**v0.14.38 — staging build.** 11 pages sharing one Layout; **65/65** static checks; deployed to GitHub Pages at https://godschi10.github.io/portfolio-astro/.
+**v0.14.39 — staging build.** 11 pages sharing one Layout; **66/66** static checks; deployed to GitHub Pages at https://godschi10.github.io/portfolio-astro/.
 
 The site is deliberately in **staging posture**: every page carries `noindex,nofollow`, `robots.txt` **allows** crawling so that `noindex` can actually be read (a `Disallow: /` block hides it from Googlebot), and the sitemap endpoint returns 404 so no URL is advertised for indexing. It cannot rank until that is lifted — a launch decision, not an oversight.
 
@@ -38,7 +38,7 @@ in `public/` would shadow the generated one).
 
 ```sh
 npm run build
-node scripts/check-multipage.mjs        # the real gate: 65/65 across 11 pages
+node scripts/check-multipage.mjs        # the real gate: 66/66 across 11 pages
 ```
 
 `scripts/check-multipage.mjs` asserts against **built output in `dist/`**, not source alone. Any new assertion must be shown to FAIL on known-bad input before its PASS is trusted.
