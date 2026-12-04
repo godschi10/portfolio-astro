@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.14.38 — 2026-12-03
+
+Closes the static-vs-dynamic data audit (`work/reports/2026-12-03-static-vs-dynamic-data-audit.md`). Its headline was that the data architecture is already right — no SSR, no build-time fetch, one justified client island — and its four findings were all about values that rot silently rather than about unnecessary dynamism.
+
+- **The footer copyright year is computed, not literal.** It shipped as `<span>2026</span>` on all 11 pages. On 2027-01-01 every page would have stated the wrong year, with no build failure, no visible cue, and no self-correction on the next build. It now renders `{year}` from a single `new Date().getFullYear()` in the layout. **Proven derived, not literal:** rebuilding with the clock faked to 2031 renders `2031`.
+- **The client RSS fetch has a timeout.** It called `fetch(ANDROID_FEED, { cache: 'no-store' })` with no `signal`, so a host that accepts the connection and never answers left the promise pending forever — `render()` never ran and `.catch()` never fired. This is the same bug v0.14.24 fixed on the **build** side; the client half never got the guard. Now `signal: AbortSignal.timeout(8000)`. The island's bytes changed, so its CSP hash was recomputed — and the gate caught the stale hash first.
+- **Two findings were closed as recorded decisions rather than code changes**, because the right action was to document the choice, not to alter behaviour:
+  - *F3, the build-computed years value* can lag by up to a year between deploys. Accepted: it is decorative, deploys are frequent, and it self-corrects on the next build (unlike the year, which was a literal). The reasoning is now in source with an explicit "do not convert this to a client value" note.
+  - *F4, the RSS snapshot* is a committed snapshot; its observation date is now gate-asserted so its age is knowable without running the site.
+- **Gate 64 → 65**, one check covering all four findings. Every assertion was proven to fail on planted regressions: a hardcoded year, a removed fetch timeout, an undated snapshot, and a deleted staleness decision.
+
 ## 0.14.37 — 2026-12-03
 
 **Staging posture was backwards, and is corrected.** Asked to make sure the site is not indexed, I checked what was actually served rather than what the README claimed — and found the site relying on a control that cannot work.

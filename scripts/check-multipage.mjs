@@ -344,7 +344,9 @@ check('homepage android island: RSS feed, fetch-FIRST, single-sourced feed URL',
   // cache ahead of the network answer.
   assert.ok(!src.includes('CACHE_TTL'), 'the ~1hr stale-first localStorage TTL is gone');
   assert.ok(!/localStorage/.test(src), 'no localStorage read/write path remains in the island');
-  assert.match(src, /function fetchLive\(\)\{try\{fetch\(/, 'fetchLive fetches immediately — no cached render before the network');
+  assert.match(src, /function fetchLive\(\)\{try\{[\s\S]{0,400}?fetch\(ANDROID_FEED/, 'fetchLive fetches immediately — no cached render before the network');
+  // And the client half of the timeout story: the same guard the build side has.
+  assert.match(src, /signal:AbortSignal\.timeout\(8000\)/, 'client fetch has an 8s abort, like the build side');
   assert.match(src, /cache:'no-store'/, 'the fetch bypasses the HTTP cache so every refresh is fresh');
   // RSS parsed from the live response, in the client island.
   assert.match(src, /parseRss\(xml\)/, 'island parses RSS items client-side');
@@ -897,6 +899,33 @@ check('edge: the RSS island bounds its scan, and result stats name their source'
   for (const n of ['5', '6.9', '−71', '16']) {
     assert.ok(portfolio.includes(`>${n}<span>`), `measured stat still renders: ${n}`);
   }
+});
+
+check('data: the copyright year is derived, and the live claims say when they were taken', () => {
+  // 2026-12-03 static-vs-dynamic data audit. Four findings, all about values that
+  // rot silently rather than about dynamism.
+
+  // F1 — the footer year must be COMPUTED. It shipped as the literal `2026` on
+  // all 11 pages and would have been wrong from 2027-01-01 with no cue.
+  const layout = read('src/layouts/Layout.astro');
+  assert.match(layout, /const year = new Date\(\)\.getFullYear\(\);/, 'copyright year is computed');
+  assert.match(layout, /footer-copy">&copy; <span>\{year\}<\/span>/, 'footer renders the computed year, not a literal');
+  assert.doesNotMatch(layout, /footer-copy">&copy; <span>20\d\d<\/span>/, 'no hardcoded year remains in the footer');
+  const thisYear = new Date().getFullYear();
+  for (const [name, html] of pages) {
+    assert.ok(html.includes(`footer-copy">&copy; <span>${thisYear}</span>`), `${name}: footer year is the build year`);
+  }
+
+  // F3 — the years-of-experience value is build-computed and can be stale between
+  // deploys. That is accepted, but the acceptance must be recorded in source so a
+  // future reader does not "fix" it into a client value by accident.
+  assert.match(read('src/pages/index.astro'), /builtAt/, 'years value is still build-computed');
+  // F4 — the RSS snapshot is a committed snapshot; it must be dated in source so
+  // its age is knowable without running the site.
+  const index = read('src/pages/index.astro');
+  assert.match(index, /observed 20\d\d-\d\d-\d\d/, 'the RSS snapshot carries the date it was observed');
+  // F3's decision must stay recorded, so nobody silently converts it or forgets why it lags.
+  assert.match(index, /ACCEPTED STALENESS/, 'the build-time years value records its accepted staleness');
 });
 
 console.log(`${checks}/${checks} static multipage checks passed across ${routes.length} pages. Not a browser or visual test.`);

@@ -17,6 +17,11 @@ const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 //      be widened deliberately on the day a contact-form backend exists).
 // scripts/check-multipage.mjs asserts all of them, so a partial flip fails.
 const STAGING = true;
+// Copyright year, computed at build — NOT a literal. It was hardcoded as 2026 on
+// all 11 pages, so it would have gone silently wrong on 2027-01-01 and never
+// self-corrected (2026-12-03 static-vs-dynamic data audit, finding F1). One Date
+// instance for the build, matching the homepage's discipline.
+const year = new Date().getFullYear();
 // Staging-safe SEO (theme spec: gwillchijioke-theme inc/head.php + inc/seo.php).
 // Staging keeps the Pages origin + /portfolio-astro base everywhere — the
 // production cutover repoints origin/base and flips the four switches above.
@@ -53,7 +58,7 @@ const fontFaces = [400, 700, 800].map(weight =>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+tyJa3jpDMm0EGEaPd8TgXNOavPFzOuKsX1VvaxmABM=' 'sha256-0/VoLxnzXPzntCn9vnHkFk87zUHo7WwmJh5IA0nhqAI=' 'sha256-fiYqvoQH3LUJsO6P5q05yOfArgF2F5YkcMQs7g+Dj18=' 'sha256-bvteLZ64V6fMEHc6CuHrTIIBSSWYg4+x2tSeSqCbing=' 'sha256-P3ixyJMskkmEpB2l9N5acD8L6CAXFvr0EVyjOm+gS/M='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://androidscroll.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-DF231tzm6tawm+8TmglROvUAdJIbESB+a1hC8djN3sE=' 'sha256-0/VoLxnzXPzntCn9vnHkFk87zUHo7WwmJh5IA0nhqAI=' 'sha256-fiYqvoQH3LUJsO6P5q05yOfArgF2F5YkcMQs7g+Dj18=' 'sha256-bvteLZ64V6fMEHc6CuHrTIIBSSWYg4+x2tSeSqCbing=' 'sha256-P3ixyJMskkmEpB2l9N5acD8L6CAXFvr0EVyjOm+gS/M='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://androidscroll.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="robots" content={STAGING ? "noindex,nofollow" : "index,follow"}>
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#7c3aed">
@@ -197,7 +202,7 @@ html{scroll-behavior:smooth}*{box-sizing:border-box}body{margin:0;background:var
 </div>
 <div class="footer-bottom">
 <div class="footer-inner">
-<p class="footer-copy">&copy; <span>2026</span> Gwill Chijioke</p>
+<p class="footer-copy">&copy; <span>{year}</span> Gwill Chijioke</p>
 <div class="footer-legal">
 <a href={`${base}privacy/`}>Privacy</a>
 <a href={`${base}terms/`}>Terms</a>
